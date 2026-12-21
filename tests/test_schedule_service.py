@@ -357,12 +357,26 @@ async def test_a_failed_fetch_does_not_mark_fresh_data_as_old(db):
     assert event.source_updated is None
 
 
-async def test_an_update_from_old_data_says_how_old_it_is(db):
+async def test_an_unchanged_schedule_is_not_presented_as_old(db):
+    # The source publishes only when a schedule changes: lastUpdated is when that version was processed.
     source = Script(make_document({TODAY: TODAY_OFF, TOMORROW: TOMORROW_OFF}, last_updated=at(8)))
     service, sink = await make_service(db, source)
     await run(service, source, at(10), at(10, 30))
     [event] = updates(sink)
-    assert event.source_updated == at(8)
+    assert event.source_updated is None
+    assert service.outdated_since(at(10, 30)) is None
+
+
+async def test_an_update_while_the_source_fails_says_since_when(db):
+    source = Timeline(
+        (at(0), make_document({TODAY: TODAY_OFF}, ok=False)),
+        (at(10, 30), make_document({TODAY: TODAY_OFF, TOMORROW: TOMORROW_OFF}, ok=False)),
+    )
+    service, sink = await make_service(db, source)
+    await run(service, source, at(9), at(11, 30))
+    first, second = updates(sink)
+    assert first.source_updated is None
+    assert second.source_updated == at(9)
 
 
 async def test_not_modified_keeps_the_schedule_fresh(db):
@@ -418,11 +432,11 @@ async def test_source_reporting_not_ok_counts_as_down(db):
     assert EventType.SCHEDULE_SOURCE_DOWN in types(sink)
 
 
-async def test_stale_source_counts_as_down(db):
+async def test_an_unchanged_schedule_does_not_count_as_down(db):
     source = Script(make_document({TODAY: TODAY_OFF}, last_updated=datetime(2026, 10, 14, 0, 0, tzinfo=UTC)))
     service, sink = await make_service(db, source)
-    await run(service, source, at(9), at(10), step=timedelta(hours=1))
-    assert EventType.SCHEDULE_SOURCE_DOWN in types(sink)
+    await run(service, source, at(9), at(16), step=timedelta(hours=1))
+    assert types(sink) == [EventType.SCHEDULE_UPDATE]
 
 
 async def test_run_survives_an_unexpected_error(db):
@@ -482,18 +496,15 @@ async def test_source_down_is_remembered_across_a_restart(db):
     assert types(third_sink) == [EventType.SCHEDULE_SOURCE_UP]
 
 
-async def test_frozen_source_is_not_presented_as_current(db):
-    # Updated at 09:00 local, then only 304s: fetched_at stays fresh while the data ages.
-    frozen = make_document({TODAY: TODAY_OFF, TOMORROW: TOMORROW_OFF}, last_updated=at(9))
-    source = Script(frozen, None)
+async def test_an_unchanged_schedule_stays_current(db):
+    # Published at 09:00 local, then only 304s through the next morning: nothing changed, nothing is wrong.
+    unchanged = make_document({TODAY: TODAY_OFF, TOMORROW: TOMORROW_OFF}, last_updated=at(9))
+    source = Script(unchanged, None)
     service, sink = await make_service(db, source)
-    await run(service, source, at(8), at(16), step=timedelta(minutes=15))
-    assert service.current(at(16, 0)) is not None
-    await run(service, source, at(16, 15), at(12, 0, day=17), step=timedelta(minutes=15))
-    assert service.current(at(16, 15)) is None
-    assert service.current(at(10, 0, day=17)) is None
-    assert types(sink) == [EventType.SCHEDULE_UPDATE, EventType.SCHEDULE_SOURCE_DOWN]
-    assert sink.events[1].at == at(9)
+    await run(service, source, at(8), at(10, 0, day=16), step=timedelta(minutes=15))
+    assert service.current(at(23, 0)) is not None
+    assert service.current(at(10, 0, day=16)).day(TOMORROW).outages
+    assert types(sink) == [EventType.SCHEDULE_UPDATE]
 
 
 async def test_schedule_without_today_is_not_current(db):
@@ -516,14 +527,15 @@ async def test_an_older_copy_of_the_document_is_ignored(db):
     assert service.current(at(11, 30)).day(TODAY).outages == (Outage(at(15), at(19)),)
 
 
-async def test_source_down_names_the_time_the_data_stopped(db):
-    source = Script(make_document({TODAY: TODAY_OFF}, last_updated=at(9)), None)
+async def test_source_down_names_the_time_it_started_failing(db):
+    # The schedule last changed at 08:00; the source reports trouble from 09:30 on.
+    source = Timeline((at(0), make_document({TODAY: TODAY_OFF}, last_updated=at(8))), (at(9, 30), make_document({TODAY: TODAY_OFF}, ok=False)))
     service, sink = await make_service(db, source)
-    await run(service, source, at(9), at(11), step=timedelta(minutes=1))
+    await run(service, source, at(9), at(10, 29), step=timedelta(minutes=1))
     assert types(sink) == [EventType.SCHEDULE_UPDATE]
-    await run(service, source, at(11, 1), at(11, 1))
+    await run(service, source, at(10, 30), at(10, 30))
     assert types(sink) == [EventType.SCHEDULE_UPDATE, EventType.SCHEDULE_SOURCE_DOWN]
-    assert sink.events[1].at == at(9)
+    assert sink.events[1].at == at(9, 30)
 
 
 async def test_not_modified_ticks_rarely_write_to_the_card(db, monkeypatch):
