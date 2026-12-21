@@ -9,15 +9,16 @@ from pathlib import Path
 from typing import TypeVar
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from lxbot.ecoflow.api import DEFAULT_API_URL, EcoFlowConfig
-from lxbot.luxpower.client import DongleConfig
-from lxbot.luxpower.frame import SERIAL_LEN
-from lxbot.monitor.detector import Thresholds
-from lxbot.monitor.forecast import BatteryConfig
-from lxbot.schedule.parse import group_key
-from lxbot.schedule.service import DEFAULT_URL, SETTLE_MAX, ScheduleConfig
-from lxbot.tuya.api import DEFAULT_API_URL as TUYA_DEFAULT_API_URL
-from lxbot.tuya.api import TuyaConfig
+from powerbot.devices.ecoflow.api import DEFAULT_API_URL, EcoFlowConfig
+from powerbot.devices.factory import DeviceConfig
+from powerbot.devices.luxpower.client import DongleConfig
+from powerbot.devices.luxpower.frame import SERIAL_LEN
+from powerbot.monitor.detector import Thresholds
+from powerbot.monitor.forecast import BatteryConfig
+from powerbot.schedule.parse import group_key
+from powerbot.schedule.service import DEFAULT_URL, SETTLE_MAX, ScheduleConfig
+from powerbot.tuya.api import DEFAULT_API_URL as TUYA_DEFAULT_API_URL
+from powerbot.tuya.api import TuyaConfig
 
 _REQUIRED = ("BOT_TOKEN", "ADMIN_CHAT_ID")
 _DONGLE_REQUIRED = ("DONGLE_HOST", "DONGLE_SERIAL", "INVERTER_SERIAL")
@@ -37,8 +38,6 @@ ECOFLOW = "ecoflow"
 # EcoFlow does not publish its cloud rate limit: ask it half as often as the local dongle.
 _POLL_INTERVALS = {LUXPOWER: "15", ECOFLOW: "30"}
 _TRUE, _FALSE = frozenset({"1", "true", "yes"}), frozenset({"0", "false", "no"})
-
-DeviceConfig = DongleConfig | EcoFlowConfig
 
 
 class ConfigError(Exception):

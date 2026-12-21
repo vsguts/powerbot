@@ -2,7 +2,7 @@ import struct
 
 import pytest
 
-from lxbot.luxpower.frame import (
+from powerbot.devices.luxpower.frame import (
     FUNC_READ_HOLDING,
     FUNC_READ_INPUT,
     TCP_FUNC_HEARTBEAT,

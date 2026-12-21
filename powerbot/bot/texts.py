@@ -2,12 +2,12 @@ from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta, tzinfo
 from html import escape
 
-from lxbot.device.snapshot import Snapshot
-from lxbot.monitor.detector import Event, EventType, State
-from lxbot.monitor.forecast import FORECAST_STEP, LONG_RUNTIME, BatteryConfig, Forecast, forecast_for
-from lxbot.schedule.compare import MatchKind, ScheduleMatch, current_outage, next_outage
-from lxbot.schedule.model import DaySchedule, Outage, Schedule, ScheduleUpdate
-from lxbot.storage.db import Subscriber, SubscriberStatus
+from powerbot.devices.snapshot import Snapshot
+from powerbot.monitor.detector import Event, EventType, State
+from powerbot.monitor.forecast import FORECAST_STEP, LONG_RUNTIME, BatteryConfig, Forecast, forecast_for
+from powerbot.schedule.compare import MatchKind, ScheduleMatch, current_outage, next_outage
+from powerbot.schedule.model import DaySchedule, Outage, Schedule, ScheduleUpdate
+from powerbot.storage.db import Subscriber, SubscriberStatus
 
 SNAPSHOT_STALE_AFTER = timedelta(minutes=2)
 ON_TIME = timedelta(minutes=2)

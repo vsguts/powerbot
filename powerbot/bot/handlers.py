@@ -17,10 +17,10 @@ from aiogram.types import (
     ReplyKeyboardRemove,
 )
 
-from lxbot.bot import subscriptions, texts
-from lxbot.bot.subscriptions import StartOutcome
-from lxbot.config import Settings
-from lxbot.storage.db import Database, Subscriber, SubscriberStatus
+from powerbot.bot import subscriptions, texts
+from powerbot.bot.subscriptions import StartOutcome
+from powerbot.config import Settings
+from powerbot.storage.db import Database, Subscriber, SubscriberStatus
 
 log = logging.getLogger(__name__)
 router = Router()

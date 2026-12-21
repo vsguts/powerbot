@@ -13,9 +13,9 @@ from aiogram.exceptions import (
 )
 from aiohttp import ClientConnectorError
 
-from lxbot.bot.texts import event_text
-from lxbot.monitor.detector import Audience, Event
-from lxbot.storage.db import Database, SubscriberStatus
+from powerbot.bot.texts import event_text
+from powerbot.monitor.detector import Audience, Event
+from powerbot.storage.db import Database, SubscriberStatus
 
 log = logging.getLogger(__name__)
 

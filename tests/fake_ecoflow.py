@@ -1,6 +1,6 @@
 from aiohttp import test_utils, web
 
-from lxbot.ecoflow.api import DEVICE_LIST_PATH, QUOTA_ALL_PATH, EcoFlowConfig, signature
+from powerbot.devices.ecoflow.api import DEVICE_LIST_PATH, QUOTA_ALL_PATH, EcoFlowConfig, signature
 
 ACCESS_KEY = "test-access"
 SECRET_KEY = "test-secret"

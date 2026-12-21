@@ -1,7 +1,7 @@
 from datetime import timedelta
 
-from lxbot.monitor.detector import Event, EventType
-from lxbot.monitor.watchdog import DeviceWatch
+from powerbot.monitor.detector import Event, EventType
+from powerbot.monitor.watchdog import DeviceWatch
 from tests.factories import BASE
 
 

@@ -1,8 +1,8 @@
 from dataclasses import replace
 from datetime import timedelta
 
-from lxbot.monitor.detector import EventType, State, Thresholds, detect
-from lxbot.monitor.forecast import BatteryConfig
+from powerbot.monitor.detector import EventType, State, Thresholds, detect
+from powerbot.monitor.forecast import BatteryConfig
 from tests.factories import at, make_snapshot
 
 BATTERY = BatteryConfig(capacity_wh=16000, reserve_soc=5)

@@ -8,7 +8,7 @@ the panels deliver.
 from collections.abc import Mapping
 from datetime import datetime
 
-from lxbot.device.snapshot import Snapshot
+from powerbot.devices.snapshot import Snapshot
 
 SOC = "pd.soc"
 AC_IN_MILLIVOLTS = "inv.acInVol"

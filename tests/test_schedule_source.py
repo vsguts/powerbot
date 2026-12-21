@@ -3,7 +3,7 @@ import json
 import pytest
 from aiohttp import test_utils, web
 
-from lxbot.schedule.source import HttpScheduleSource, ScheduleSourceError
+from powerbot.schedule.source import HttpScheduleSource, ScheduleSourceError
 
 
 class Remote:

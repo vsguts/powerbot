@@ -1,9 +1,9 @@
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from lxbot.bot import texts
-from lxbot.monitor.detector import Debounced, Event, EventType, State
-from lxbot.monitor.forecast import BatteryConfig, Forecast
+from powerbot.bot import texts
+from powerbot.monitor.detector import Debounced, Event, EventType, State
+from powerbot.monitor.forecast import BatteryConfig, Forecast
 from tests.factories import at, make_snapshot
 
 KYIV = ZoneInfo("Europe/Kyiv")

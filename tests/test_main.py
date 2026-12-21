@@ -6,13 +6,14 @@ from zoneinfo import ZoneInfo
 from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramServerError
 from aiogram.methods import GetMe
 
-from lxbot.ecoflow.api import EcoFlowConfig
-from lxbot.ecoflow.client import EcoFlowClient
-from lxbot.luxpower.client import DongleClient, DongleConfig
-from lxbot.main import admin_commands, bot_commands, device_client, poll_telegram, stop_background, stop_when_ended, wait_for_telegram
-from lxbot.monitor.detector import Event, EventType
-from lxbot.notify.broadcast import Notifier
-from lxbot.storage.db import SubscriberStatus
+from powerbot.devices.ecoflow.api import EcoFlowConfig
+from powerbot.devices.ecoflow.client import EcoFlowClient
+from powerbot.devices.factory import device_client
+from powerbot.devices.luxpower.client import DongleClient, DongleConfig
+from powerbot.main import admin_commands, bot_commands, poll_telegram, stop_background, stop_when_ended, wait_for_telegram
+from powerbot.monitor.detector import Event, EventType
+from powerbot.notify.broadcast import Notifier
+from powerbot.storage.db import SubscriberStatus
 from tests.factories import at
 
 COMMANDS = bot_commands(generator=True)
@@ -161,8 +162,8 @@ async def test_stop_background_flushes_after_the_poller_and_before_the_drain(db)
 
 
 def test_grid_out_means_out_and_not_coming_back():
-    from lxbot.main import grid_out
-    from lxbot.monitor.detector import Debounced, State
+    from powerbot.main import grid_out
+    from powerbot.monitor.detector import Debounced, State
 
     gen = Debounced(False, at(0))
     assert grid_out(State(grid=Debounced(False, at(0)), gen=gen))

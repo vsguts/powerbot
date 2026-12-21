@@ -13,8 +13,8 @@ import os
 import sys
 from collections.abc import Mapping
 
-from lxbot.config import ConfigError, tuya_id, tuya_keys_from_env
-from lxbot.tuya.api import TuyaApi, TuyaError
+from powerbot.config import ConfigError, tuya_id, tuya_keys_from_env
+from powerbot.tuya.api import TuyaApi, TuyaError
 
 
 async def _device(api: TuyaApi, device_id: str) -> None:

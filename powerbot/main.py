@@ -9,19 +9,18 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramServerError
 from aiogram.types import BotCommand, BotCommandScopeChat
 
-from lxbot.bot.handlers import router
-from lxbot.config import DeviceConfig, Settings, settings_from_env
-from lxbot.ecoflow.client import EcoFlowClient
-from lxbot.luxpower.client import DongleClient, DongleConfig
-from lxbot.monitor.detector import EventType, State
-from lxbot.monitor.poller import EventSink, Poller
-from lxbot.notify.broadcast import Notifier
-from lxbot.schedule.annotate import ScheduleAnnotator
-from lxbot.schedule.service import ScheduleService
-from lxbot.schedule.source import HttpScheduleSource
-from lxbot.storage.db import Database
-from lxbot.tuya.api import TuyaApi
-from lxbot.tuya.scenes import SceneTrigger
+from powerbot.bot.handlers import router
+from powerbot.config import Settings, settings_from_env
+from powerbot.devices.factory import device_client
+from powerbot.monitor.detector import EventType, State
+from powerbot.monitor.poller import EventSink, Poller
+from powerbot.notify.broadcast import Notifier
+from powerbot.schedule.annotate import ScheduleAnnotator
+from powerbot.schedule.service import ScheduleService
+from powerbot.schedule.source import HttpScheduleSource
+from powerbot.storage.db import Database
+from powerbot.tuya.api import TuyaApi
+from powerbot.tuya.scenes import SceneTrigger
 
 log = logging.getLogger(__name__)
 
@@ -126,10 +125,6 @@ async def stop_background(
 
 
 # A grid whose return is still being debounced is not out any more: people may be switching things back on.
-def device_client(config: DeviceConfig) -> DongleClient | EcoFlowClient:
-    return DongleClient(config) if isinstance(config, DongleConfig) else EcoFlowClient(config)
-
-
 def grid_out(state: State | None) -> bool:
     return state is not None and not state.grid.value and state.grid.pending_since is None
 

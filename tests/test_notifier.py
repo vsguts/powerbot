@@ -7,9 +7,9 @@ from aiogram.exceptions import TelegramForbiddenError, TelegramNetworkError, Tel
 from aiogram.methods import SendMessage
 from aiohttp import ClientConnectorError
 
-from lxbot.monitor.detector import Event, EventType
-from lxbot.notify.broadcast import Notifier
-from lxbot.storage.db import SubscriberStatus
+from powerbot.monitor.detector import Event, EventType
+from powerbot.notify.broadcast import Notifier
+from powerbot.storage.db import SubscriberStatus
 from tests.factories import at
 
 ADMIN = 1

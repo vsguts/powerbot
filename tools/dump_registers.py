@@ -9,9 +9,9 @@ from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import UTC, datetime
 
-from lxbot.config import dongle_config_from_env
-from lxbot.luxpower.client import DongleClient
-from lxbot.luxpower.registers import BLOCK_SIZE, InvalidReading, decode_reading
+from powerbot.config import dongle_config_from_env
+from powerbot.devices.luxpower.client import DongleClient
+from powerbot.devices.luxpower.registers import BLOCK_SIZE, InvalidReading, decode_reading
 
 DUMP_BLOCKS = (0, 40, 80, 120, 160)
 

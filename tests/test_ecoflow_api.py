@@ -3,7 +3,7 @@ import hmac
 
 import pytest
 
-from lxbot.ecoflow.api import EcoFlowApi, EcoFlowConfig, EcoFlowError, signature
+from powerbot.devices.ecoflow.api import EcoFlowApi, EcoFlowConfig, EcoFlowError, signature
 from tests.fake_ecoflow import ACCESS_KEY, SECRET_KEY, SERIAL, FakeCloud
 
 

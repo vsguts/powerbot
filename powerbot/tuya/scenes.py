@@ -4,8 +4,8 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
-from lxbot.monitor.detector import Event, EventType
-from lxbot.monitor.poller import EventSink
+from powerbot.monitor.detector import Event, EventType
+from powerbot.monitor.poller import EventSink
 
 log = logging.getLogger(__name__)
 
