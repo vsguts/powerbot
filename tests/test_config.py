@@ -354,6 +354,19 @@ def test_deye_device_polls_every_minute_without_a_generator():
     assert not settings.has_generator
 
 
+@pytest.mark.parametrize(
+    ("env", "window"),
+    [
+        (ENV, timedelta(minutes=2)),
+        (ECOFLOW_ENV, timedelta(minutes=2)),
+        (DEYE_SETTINGS_ENV, timedelta(minutes=3)),
+        (ENV | {"POLL_INTERVAL": "90"}, timedelta(seconds=270)),
+    ],
+)
+def test_the_confirming_polls_fit_in_the_streak_window(env, window):
+    assert settings_from_env(env).thresholds.max_streak_age == window
+
+
 def test_deye_device_needs_the_serial_and_lists_every_missing_variable():
     env = {k: v for k, v in DEYE_SETTINGS_ENV.items() if k not in {"DEYE_SERIAL", "DEYE_EMAIL"}}
     with pytest.raises(ConfigError, match="missing environment variables: DEYE_EMAIL, DEYE_SERIAL$"):

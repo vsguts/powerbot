@@ -263,14 +263,22 @@ def _device_config(env: Mapping[str, str], device: str) -> DeviceConfig:
     return deye_config_from_env(env)
 
 
+# The confirming polls of a change must fit in the streak window, or a slow poll (Deye: every 60 s, so the third
+# poll lands about 121 s after the first) restarts the streak forever and a change is never confirmed.
+def _streak_age(poll_interval: float) -> timedelta:
+    return max(Thresholds.max_streak_age, timedelta(seconds=poll_interval * Thresholds.confirm_polls))
+
+
 def settings_from_env(env: Mapping[str, str] = os.environ) -> Settings:
     device = _device(env)
     _require(env, _REQUIRED + _DEVICE_REQUIRED[device])
+    poll_interval = _positive(env, "POLL_INTERVAL", _POLL_INTERVALS[device])
     thresholds = Thresholds(
         soc_low=_number(env, "SOC_LOW", "30", int),
         soc_critical=_number(env, "SOC_CRITICAL", "15", int),
         soc_gen_full=_number(env, "SOC_GEN_FULL", "90", int),
         battery=battery_config_from_env(env),
+        max_streak_age=_streak_age(poll_interval),
     )
     if not thresholds.soc_critical < thresholds.soc_low < thresholds.soc_gen_full:
         raise ConfigError("thresholds must satisfy SOC_CRITICAL < SOC_LOW < SOC_GEN_FULL")
@@ -279,7 +287,7 @@ def settings_from_env(env: Mapping[str, str] = os.environ) -> Settings:
         admin_chat_ids=_admin_ids(env),
         device=_device_config(env, device),
         thresholds=thresholds,
-        poll_interval=_positive(env, "POLL_INTERVAL", _POLL_INTERVALS[device]),
+        poll_interval=poll_interval,
         tz=_timezone(env),
         db_path=Path(env.get("DB_PATH", "data/bot.sqlite3")),
         schedule=schedule_config_from_env(env),

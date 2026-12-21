@@ -1,3 +1,6 @@
+from dataclasses import replace
+from datetime import timedelta
+
 from powerbot.monitor.detector import (
     Audience,
     Debounced,
@@ -7,7 +10,7 @@ from powerbot.monitor.detector import (
     Thresholds,
     detect,
 )
-from tests.factories import at, make_snapshot
+from tests.factories import BASE, at, make_snapshot
 
 T = Thresholds()
 
@@ -71,6 +74,24 @@ def test_a_streak_interrupted_by_a_gap_starts_over():
     assert events == []
     _, events = run(polls(242, 2, grid=False), state)
     assert events == [Event(EventType.GRID_LOST, at(241), 80, previous_duration=at(241) - at(0))]
+
+
+def test_polls_a_minute_apart_confirm_within_a_three_minute_window():
+    # A Deye inverter is polled every 60 s and each poll takes a moment: the third lands about 121 s after the first.
+    slow = replace(T, max_streak_age=timedelta(minutes=3))
+    state, _ = detect(None, make_snapshot(0, grid=False), slow)
+    events = []
+    for n in range(1, 4):
+        state, new = detect(state, make_snapshot(0, grid=True, taken_at=BASE + timedelta(seconds=60.5 * n)), slow)
+        events += new
+    assert types(events) == [EventType.GRID_RESTORED]
+
+
+def test_polls_a_minute_apart_never_confirm_within_the_default_window():
+    state, _ = detect(None, make_snapshot(0, grid=False), T)
+    for n in range(1, 6):
+        state, new = detect(state, make_snapshot(0, grid=True, taken_at=BASE + timedelta(seconds=60.5 * n)), T)
+        assert new == []
 
 
 def test_restore_while_generator_runs_says_generator_can_stop():
