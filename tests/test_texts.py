@@ -90,6 +90,46 @@ def test_status_text_on_grid_shows_how_long_it_has_been_on():
     assert "⚡ Мережа: є вже 1 дн 15 год · 223 В" in text
 
 
+
+ON = State(grid=Debounced(True, at(0)), gen=Debounced(False, at(0)))
+OFF = State(grid=Debounced(False, at(0)), gen=Debounced(False, at(0)))
+
+
+def test_status_text_shows_every_phase_of_a_three_phase_grid_and_load():
+    snapshot = make_snapshot(
+        0, load_w=4370, grid_v=197.4, grid_phases_v=(203.1, 200.4, 197.4), load_phases_w=(2509, 1652, 209)
+    )
+    text = texts.status_text(snapshot, ON, at(1), KYIV)
+    assert "⚡ Мережа: є вже менше хвилини · 203 / 200 / 197 В" in text
+    assert "🏠 Споживання: 4.4 кВт (2.5 / 1.7 / 0.2)" in text
+
+
+def test_status_text_gives_a_small_per_phase_load_in_watts():
+    snapshot = make_snapshot(0, load_w=870, grid_phases_v=(230.0, 230.0, 230.0), load_phases_w=(600, 0, 270))
+    assert "🏠 Споживання: 870 Вт (600 / 0 / 270)" in texts.status_text(snapshot, ON, at(1), KYIV)
+
+
+def test_status_text_names_the_missing_phase():
+    snapshot = make_snapshot(540, grid=False, grid_phases_v=(228.0, 0.0, 230.0))
+    text = texts.status_text(snapshot, OFF, at(540), KYIV)
+    assert "⚡ Мережа: немає вже 2 год 15 хв · відсутня фаза L2 (228 / 0 / 230 В)" in text
+
+
+def test_status_text_lists_no_phases_when_all_are_gone():
+    snapshot = make_snapshot(540, grid=False, grid_phases_v=(0.0, 0.0, 0.0))
+    assert "⚡ Мережа: немає вже 2 год 15 хв\n" in texts.status_text(snapshot, OFF, at(540), KYIV)
+
+
+def test_grid_lost_names_the_missing_phases():
+    event = Event(EventType.GRID_LOST, at(72), 87, timedelta(hours=1), grid_phases_v=(0.0, 0.0, 231.0))
+    assert "⚡ Відсутні фази L1, L2 (0 / 0 / 231 В)" in texts.event_text(event, KYIV)
+
+
+@pytest.mark.parametrize("phases", [None, (0.0, 0.0, 0.0)])
+def test_grid_lost_without_a_partial_phase_loss_has_no_phase_line(phases):
+    event = Event(EventType.GRID_LOST, at(72), 87, timedelta(hours=1), grid_phases_v=phases)
+    assert "фаз" not in texts.event_text(event, KYIV)
+
 def test_status_text_marks_stale_data():
     state = State(grid=Debounced(True, at(0)), gen=Debounced(False, at(0)))
     text = texts.status_text(make_snapshot(0), state, at(0) + timedelta(minutes=3), KYIV)

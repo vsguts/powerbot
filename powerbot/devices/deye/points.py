@@ -16,6 +16,7 @@ LOAD_W = "TotalConsumptionPower"
 PV_W = ("DCPowerPV1", "DCPowerPV2", "DCPowerPV3", "DCPowerPV4")
 GRID_VOLTAGES = ("GridVoltageL1", "GridVoltageL2", "GridVoltageL3")
 GRID_HZ = "GridFrequency"
+LOAD_PHASES_W = ("LoadPowerL1", "LoadPowerL2", "LoadPowerL3")
 
 
 class InvalidPoints(ValueError):
@@ -35,6 +36,7 @@ def _number(points: Mapping[str, object], key: str) -> float:
 
 
 def decode_points(points: Mapping[str, object], taken_at: datetime) -> Snapshot:
+    grid_phases_v = tuple(_number(points, key) for key in GRID_VOLTAGES)
     soc = round(_number(points, SOC))
     if not 0 <= soc <= 100:
         raise InvalidPoints(f"implausible SOC {soc}%")
@@ -45,7 +47,17 @@ def decode_points(points: Mapping[str, object], taken_at: datetime) -> Snapshot:
         pv_w=round(sum(_number(points, key) for key in PV_W if key in points)),
         load_w=round(_number(points, LOAD_W)),
         # The inverter drops the grid when any phase fails, so the weakest phase decides for the whole house.
-        grid_v=min(_number(points, key) for key in GRID_VOLTAGES),
+        grid_v=min(grid_phases_v),
         grid_hz=_number(points, GRID_HZ),
         gen_running=False,
+        grid_phases_v=grid_phases_v,
+        load_phases_w=_load_phases(points),
     )
+
+
+# Per-phase load is a detail of /status: a reading without it still counts.
+def _load_phases(points: Mapping[str, object]) -> tuple[int, ...] | None:
+    try:
+        return tuple(round(_number(points, key)) for key in LOAD_PHASES_W)
+    except InvalidPoints:
+        return None

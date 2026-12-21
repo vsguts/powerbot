@@ -27,7 +27,16 @@ def test_a_real_grid_on_reading_while_the_battery_charges():
     assert snapshot.battery_w == 3061
     # The lowest phase: the feeder sagged under the house's load right after the grid came back.
     assert (snapshot.grid_v, snapshot.grid_hz) == (197.4, 50.0)
+    assert snapshot.grid_phases_v == (203.1, 200.4, 197.4)
+    assert snapshot.load_phases_w == (2509, 1652, 209)
     assert snapshot.grid_present
+
+
+def test_a_reading_without_per_phase_load_still_counts():
+    points = {k: v for k, v in GRID_ON_POINTS.items() if k != "LoadPowerL2"}
+    snapshot = decode_points(points, BASE)
+    assert snapshot.load_phases_w is None
+    assert snapshot.load_w == 4370
 
 
 def test_all_three_phases_up_is_the_grid_present():

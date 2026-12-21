@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta, tzinfo
 from html import escape
 
-from powerbot.devices.snapshot import Snapshot
+from powerbot.devices.snapshot import Snapshot, missing_phases
 from powerbot.monitor.detector import Event, EventType, State
 from powerbot.monitor.forecast import FORECAST_STEP, LONG_RUNTIME, BatteryConfig, Forecast, forecast_for
 from powerbot.schedule.compare import MatchKind, ScheduleMatch, current_outage, next_outage
@@ -63,6 +63,27 @@ def format_duration(duration: timedelta) -> str:
 def format_power(watts: int) -> str:
     watts = abs(watts)
     return f"{watts} Вт" if watts < 1000 else f"{watts / 1000:.1f} кВт"
+
+
+def _phase_volts(phases_v: tuple[float, ...]) -> str:
+    return " / ".join(f"{volts:.0f}" for volts in phases_v) + " В"
+
+
+# Per-phase load in the unit of the total next to it: "4.4 кВт (2.5 / 1.7 / 0.2)".
+def _phase_powers(total_w: int, phases_w: tuple[int, ...]) -> str:
+    if abs(total_w) < 1000:
+        return " / ".join(str(watts) for watts in phases_w)
+    return " / ".join(f"{watts / 1000:.1f}" for watts in phases_w)
+
+
+# Only when some phases are still there: a full outage needs no phase list.
+def _missing_phases_text(phases_v: tuple[float, ...] | None) -> str | None:
+    missing = missing_phases(phases_v) if phases_v else ()
+    if not missing or len(missing) == len(phases_v):
+        return None
+    names = ", ".join(f"L{number}" for number in missing)
+    label = "відсутня фаза" if len(missing) == 1 else "відсутні фази"
+    return f"{label} {names} ({_phase_volts(phases_v)})"
 
 
 def _clock(moment: datetime, tz: tzinfo) -> str:
@@ -260,8 +281,10 @@ def event_text(event: Event, tz: tzinfo, *, generator: bool = True) -> str | Non
     clock = _clock(event.at, tz)
     match event.type:
         case EventType.GRID_LOST:
+            missing = _missing_phases_text(event.grid_phases_v)
             lines = [
                 f"🔴 <b>{clock} Світло зникло</b>",
+                *([f"⚡ {missing[0].upper()}{missing[1:]}"] if missing else []),
                 f"🕓 Воно було {format_duration(event.previous_duration)}",
                 f"🔋 Заряд {event.soc}%",
                 *forecast_lines(event.forecast),
@@ -355,7 +378,12 @@ def status_text(
     if snapshot is None or state is None:
         return f"{NO_DATA}\n{schedule_line}" if schedule_line else NO_DATA
     since = format_duration(now - state.grid.since)
-    grid = f"є вже {since} · {snapshot.grid_v:.0f} В" if state.grid.value else f"немає вже {since}"
+    phases_v = snapshot.grid_phases_v
+    if state.grid.value:
+        grid = f"є вже {since} · {_phase_volts(phases_v) if phases_v else f'{snapshot.grid_v:.0f} В'}"
+    else:
+        missing = _missing_phases_text(phases_v)
+        grid = f"немає вже {since}" + (f" · {missing}" if missing else "")
     # The latest reading disagrees with the debounced state: a change may be under way.
     if snapshot.grid_present_given(state.grid.value) != state.grid.value:
         grid += " (перевіряю)"
@@ -371,7 +399,7 @@ def status_text(
     lines += [
         f"🔋 Батарея: {snapshot.soc}%{flow}",
         *forecast_lines(_status_forecast(snapshot, state, battery), trend_pending=True),
-        f"🏠 Споживання: {format_power(snapshot.load_w)}",
+        f"🏠 Споживання: {_load_text(snapshot)}",
         f"☀️ Сонце: {format_power(snapshot.pv_w)}",
     ]
     if schedule_line:
@@ -380,6 +408,13 @@ def status_text(
     if now - snapshot.taken_at > SNAPSHOT_STALE_AFTER:
         lines.append("⚠️ Дані застарілі: немає зв'язку з пристроєм")
     return "\n".join(lines)
+
+
+def _load_text(snapshot: Snapshot) -> str:
+    total = format_power(snapshot.load_w)
+    if not snapshot.load_phases_w:
+        return total
+    return f"{total} ({_phase_powers(snapshot.load_w, snapshot.load_phases_w)})"
 
 
 def _status_forecast(snapshot: Snapshot, state: State, battery: BatteryConfig | None) -> Forecast | None:
