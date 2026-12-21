@@ -61,7 +61,9 @@ scrapes DTEK every ~5 minutes; it is polled at the same pace. There are no fixed
   and battery alerts always ring.
 - Grid lost / restored messages say whether the change matches the schedule (±30 min) and what is
   expected next; `/status` shows the next planned change.
-- The admin is told when the source stops updating for an hour.
+- The admin is told when the source cannot be fetched or reports a failed update (`lastUpdateStatus.ok`) for an
+  hour; `/schedule` and schedule messages then say since when the data is unconfirmed. An unchanged `lastUpdated`
+  is not a failure: the source publishes, and moves it, only when a schedule changes.
 
 ## Tuya scenes
 

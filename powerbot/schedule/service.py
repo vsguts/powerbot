@@ -22,7 +22,6 @@ POSTED_KEY = "schedule-digests"
 HEALTH_KEY = "schedule-health"
 TICK_SECONDS = 60.0
 SCHEDULE_STALE_AFTER = timedelta(hours=6)
-SOURCE_MAX_AGE = timedelta(hours=1)
 SOURCE_DOWN_AFTER = timedelta(hours=1)
 # A schedule that keeps changing is still posted this long after it started to differ from what was posted.
 SETTLE_MAX = timedelta(minutes=45)
@@ -280,18 +279,16 @@ class ScheduleService:
         hold = self._config.settle if self._schedule.days else SETTLE_MAX
         return now - self._versions[day][1] >= hold or now - churn_since >= SETTLE_MAX
 
-    # Updates still go out from data the source stopped refreshing, saying how old it is.
+    # Updates still go out while the source fails, saying since when its data could not be confirmed.
     def outdated_since(self, now: datetime) -> datetime | None:
-        if self._schedule is None:
+        if self._schedule is None or self._failing_since is None or now - self._failing_since < SOURCE_DOWN_AFTER:
             return None
-        updated = self._schedule.source_updated or self._fetched_at
-        return updated if now - updated > SOURCE_MAX_AGE else None
+        return self._failing_since
 
-    def _healthy(self, now: datetime) -> bool:
-        if not self._fetch_ok or self._schedule is None or not self._schedule.source_ok:
-            return False
-        updated = self._schedule.source_updated
-        return updated is None or now - updated <= SOURCE_MAX_AGE
+    # The source publishes only when a schedule changes, and its lastUpdated is when that version was processed:
+    # an unchanged schedule is not a stopped source. A failed fetch or the source's own ok=false is.
+    def _healthy(self) -> bool:
+        return self._fetch_ok and self._schedule is not None and self._schedule.source_ok
 
     async def _health_events(self, now: datetime) -> list[Event]:
         before = (self._failing_since, self._down_reported)
@@ -307,7 +304,7 @@ class ScheduleService:
         return events
 
     def _evaluate_health(self, now: datetime) -> list[Event]:
-        if self._healthy(now):
+        if self._healthy():
             self._failing_since = None
             if not self._down_reported:
                 return []
@@ -318,12 +315,7 @@ class ScheduleService:
         if self._down_reported or now - self._failing_since < SOURCE_DOWN_AFTER:
             return []
         self._down_reported = True
-        return [Event(EventType.SCHEDULE_SOURCE_DOWN, self._stopped_since())]
-
-    # A stale source is noticed an hour after its last update; the admin wants the latter.
-    def _stopped_since(self) -> datetime:
-        updated = self._schedule.source_updated if self._schedule else None
-        return min(self._failing_since, updated) if updated else self._failing_since
+        return [Event(EventType.SCHEDULE_SOURCE_DOWN, self._failing_since)]
 
     def _schedule_row(self) -> dict:
         schedule = self._schedule
