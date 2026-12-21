@@ -5,7 +5,7 @@ import pytest
 
 from powerbot.bot import texts
 from powerbot.monitor.detector import Audience, Debounced, Event, EventType, State
-from powerbot.storage.db import Subscriber, SubscriberStatus
+from powerbot.storage.db import Subscriber, SubscriberStatus, UsageAction, UsageCount
 from tests.factories import at, make_snapshot
 
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -212,3 +212,30 @@ def test_status_text_without_a_generator_has_no_generator_line():
 def test_subscribed_text_follows_the_generator():
     assert "генератор" in texts.subscribed_text(True)
     assert "генератор" not in texts.subscribed_text(False)
+
+
+def _subscriber(chat_id, name, status=SubscriberStatus.APPROVED):
+    return Subscriber(chat_id, name, None, status, at(0), at(0))
+
+
+def test_usage_text_sums_actions_and_names_who_never_used_the_bot():
+    counts = [
+        UsageCount(1, UsageAction.SCHEDULE, 3, at(10)),
+        UsageCount(1, UsageAction.STATUS, 9, at(20)),
+        UsageCount(7, UsageAction.OTHER, 1, at(5)),
+    ]
+    subscribers = [_subscriber(1, "Сергій"), _subscriber(2, "Лілія <3"), _subscriber(7, "Колишній", SubscriberStatus.INACTIVE)]
+    text = texts.usage_text(counts, subscribers, 30, KYIV)
+    assert text.splitlines() == [
+        "📈 <b>Активність за 30 днів</b>",
+        "Сергій — 12 разів, останній 15.10 10:05 (📅 3 · 📊 9)",
+        "Лілія &lt;3 — жодного разу",
+        "Колишній — 1 раз, останній 15.10 10:01 (💬 1)",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("count", "expected"), [(1, "1 раз"), (2, "2 рази"), (4, "4 рази"), (5, "5 разів"), (11, "11 разів"), (12, "12 разів"), (21, "21 раз"), (22, "22 рази")]
+)
+def test_times_agree_with_the_number(count, expected):
+    assert texts._times(count) == expected
