@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from lxbot.schedule.model import DaySchedule, Outage, Schedule, merge_outages
+from powerbot.schedule.model import DaySchedule, Outage, Schedule, merge_outages
 
 log = logging.getLogger(__name__)
 

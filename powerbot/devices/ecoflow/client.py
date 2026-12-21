@@ -1,8 +1,8 @@
 from datetime import datetime
 
-from lxbot.device.snapshot import Snapshot
-from lxbot.ecoflow.api import EcoFlowApi, EcoFlowConfig, EcoFlowError
-from lxbot.ecoflow.quota import InvalidQuota, decode_quota
+from powerbot.devices.snapshot import Snapshot
+from powerbot.devices.ecoflow.api import EcoFlowApi, EcoFlowConfig, EcoFlowError
+from powerbot.devices.ecoflow.quota import InvalidQuota, decode_quota
 
 ONLINE = 1
 

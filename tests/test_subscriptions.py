@@ -1,6 +1,6 @@
-from lxbot.bot import subscriptions
-from lxbot.bot.subscriptions import StartOutcome
-from lxbot.storage.db import SubscriberStatus
+from powerbot.bot import subscriptions
+from powerbot.bot.subscriptions import StartOutcome
+from powerbot.storage.db import SubscriberStatus
 
 ADMIN = 1
 

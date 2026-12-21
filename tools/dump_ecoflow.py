@@ -10,8 +10,8 @@ import os
 import sys
 from collections.abc import Mapping
 
-from lxbot.config import ConfigError, ecoflow_config_from_env
-from lxbot.ecoflow.api import EcoFlowApi, EcoFlowError
+from powerbot.config import ConfigError, ecoflow_config_from_env
+from powerbot.devices.ecoflow.api import EcoFlowApi, EcoFlowError
 
 
 async def dump(env: Mapping[str, str]) -> int:

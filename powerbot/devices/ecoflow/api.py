@@ -10,7 +10,7 @@ from http import HTTPStatus
 
 import aiohttp
 
-from lxbot.device.snapshot import DeviceError
+from powerbot.devices.snapshot import DeviceError
 
 DEFAULT_API_URL = "https://api-e.ecoflow.com"
 DEVICE_LIST_PATH = "/iot-open/sign/device/list"

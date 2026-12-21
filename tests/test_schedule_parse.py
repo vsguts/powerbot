@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from lxbot.schedule.model import DaySchedule, Outage
-from lxbot.schedule.parse import ScheduleParseError, group_key, parse_schedule
+from powerbot.schedule.model import DaySchedule, Outage
+from powerbot.schedule.parse import ScheduleParseError, group_key, parse_schedule
 from tests.schedule_factories import GROUP, KYIV, TODAY, TOMORROW, local, make_document, make_slots
 
 SAMPLE = json.loads((Path(__file__).parent / "fixtures" / "kyiv-region-sample.json").read_text())

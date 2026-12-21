@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from lxbot.device.snapshot import Snapshot
+from powerbot.devices.snapshot import Snapshot
 
 BASE = datetime(2026, 10, 15, 7, 0, tzinfo=UTC)
 

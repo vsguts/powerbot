@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from lxbot.monitor.detector import Event, EventType
+from powerbot.monitor.detector import Event, EventType
 
 DEVICE_DOWN_AFTER = timedelta(minutes=5)
 

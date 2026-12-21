@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from lxbot.monitor.forecast import BatteryConfig, Forecast, by_power, by_trend, forecast_for
+from powerbot.monitor.forecast import BatteryConfig, Forecast, by_power, by_trend, forecast_for
 from tests.factories import at, make_snapshot
 
 BATTERY = BatteryConfig(capacity_wh=16000, reserve_soc=5)

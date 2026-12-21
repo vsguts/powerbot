@@ -1,8 +1,8 @@
 import asyncio
 import struct
 
-from lxbot.luxpower.client import DongleConfig
-from lxbot.luxpower.frame import HEADER, crc16_modbus
+from powerbot.devices.luxpower.client import DongleConfig
+from powerbot.devices.luxpower.frame import HEADER, crc16_modbus
 from tests.fixtures import DONGLE_SERIAL, INVERTER_SERIAL
 
 

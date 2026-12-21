@@ -1,9 +1,9 @@
 from datetime import timedelta
 
-from lxbot.monitor.detector import Event, EventType
-from lxbot.schedule.annotate import ScheduleAnnotator
-from lxbot.schedule.compare import MatchKind, ScheduleMatch
-from lxbot.schedule.model import DaySchedule, Outage, Schedule
+from powerbot.monitor.detector import Event, EventType
+from powerbot.schedule.annotate import ScheduleAnnotator
+from powerbot.schedule.compare import MatchKind, ScheduleMatch
+from powerbot.schedule.model import DaySchedule, Outage, Schedule
 from tests.schedule_factories import GROUP, TODAY, local
 
 MORNING = Outage(local(2026, 10, 15, 11), local(2026, 10, 15, 15))

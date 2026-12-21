@@ -4,15 +4,15 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime
 
-from lxbot.device.snapshot import DeviceError, Snapshot
-from lxbot.luxpower.frame import (
+from powerbot.devices.snapshot import DeviceError, Snapshot
+from powerbot.devices.luxpower.frame import (
     FUNC_READ_INPUT,
     FrameError,
     build_read_request,
     parse_read_response,
     split_frames,
 )
-from lxbot.luxpower.registers import BLOCK_SIZE, INPUT_BLOCKS, InvalidReading, decode_reading
+from powerbot.devices.luxpower.registers import BLOCK_SIZE, INPUT_BLOCKS, InvalidReading, decode_reading
 
 log = logging.getLogger(__name__)
 

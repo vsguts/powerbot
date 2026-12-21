@@ -3,9 +3,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from lxbot.bot import texts
-from lxbot.monitor.detector import Audience, Debounced, Event, EventType, State
-from lxbot.storage.db import Subscriber, SubscriberStatus
+from powerbot.bot import texts
+from powerbot.monitor.detector import Audience, Debounced, Event, EventType, State
+from powerbot.storage.db import Subscriber, SubscriberStatus
 from tests.factories import at, make_snapshot
 
 KYIV = ZoneInfo("Europe/Kyiv")

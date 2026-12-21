@@ -4,10 +4,10 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
 
-from lxbot.device.snapshot import Snapshot
-from lxbot.monitor.forecast import BatteryConfig, Forecast, forecast_for
-from lxbot.schedule.compare import ScheduleMatch
-from lxbot.schedule.model import ScheduleUpdate
+from powerbot.devices.snapshot import Snapshot
+from powerbot.monitor.forecast import BatteryConfig, Forecast, forecast_for
+from powerbot.schedule.compare import ScheduleMatch
+from powerbot.schedule.model import ScheduleUpdate
 
 
 class EventType(StrEnum):

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from lxbot.device.snapshot import Snapshot
-from lxbot.ecoflow.quota import InvalidQuota, decode_quota
+from powerbot.devices.snapshot import Snapshot
+from powerbot.devices.ecoflow.quota import InvalidQuota, decode_quota
 from tests.factories import BASE
 
 FIXTURES = Path(__file__).parent / "fixtures"

@@ -4,10 +4,10 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Protocol
 
-from lxbot.device.snapshot import DeviceError, Snapshot
-from lxbot.monitor.detector import Event, State, Thresholds, detect
-from lxbot.monitor.watchdog import DeviceWatch
-from lxbot.storage.db import Database
+from powerbot.devices.snapshot import DeviceError, Snapshot
+from powerbot.monitor.detector import Event, State, Thresholds, detect
+from powerbot.monitor.watchdog import DeviceWatch
+from powerbot.storage.db import Database
 
 log = logging.getLogger(__name__)
 

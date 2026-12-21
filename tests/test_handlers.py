@@ -9,8 +9,8 @@ from aiogram.exceptions import TelegramForbiddenError
 from aiogram.methods import SendMessage
 from aiogram.types import Message
 
-from lxbot.bot import texts
-from lxbot.bot.handlers import (
+from powerbot.bot import texts
+from powerbot.bot.handlers import (
     Decision,
     on_decision,
     on_other,
@@ -23,10 +23,10 @@ from lxbot.bot.handlers import (
     router,
     status_keyboard,
 )
-from lxbot.monitor.detector import Debounced, State, initial_state
-from lxbot.monitor.forecast import BatteryConfig
-from lxbot.schedule.model import DaySchedule, Outage, Schedule
-from lxbot.storage.db import SubscriberStatus
+from powerbot.monitor.detector import Debounced, State, initial_state
+from powerbot.monitor.forecast import BatteryConfig
+from powerbot.schedule.model import DaySchedule, Outage, Schedule
+from powerbot.storage.db import SubscriberStatus
 from tests.conftest import make_settings
 from tests.factories import at, make_snapshot
 from tests.schedule_factories import GROUP, KYIV

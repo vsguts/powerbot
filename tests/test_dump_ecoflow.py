@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from lxbot.config import ConfigError
+from powerbot.config import ConfigError
 from tests.fake_ecoflow import ACCESS_KEY, SECRET_KEY, SERIAL, FakeCloud
 from tools.dump_ecoflow import dump
 

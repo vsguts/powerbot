@@ -1,10 +1,22 @@
-# luxpower-tg-bot
+# powerbot
 
-Telegram bot (Ukrainian UI) for a LuxPower SNA6000 WPV inverter. It reads the inverter locally
-through the WiFi dongle (TCP 8000) and tells subscribers when the grid goes or comes back, when
-to start or stop the generator, and answers `/status`.
+Telegram bot (Ukrainian UI) for a home backup power system: an inverter or a power station with a battery.
+It tells subscribers when the grid goes or comes back and how long the battery will last, when to start or
+stop the generator, follows the planned outage schedule, and answers `/status`. One bot instance watches one
+device; run one instance per home.
 
-Design: `docs/superpowers/specs/2026-10-15-luxpower-tg-bot-design.md`.
+Design: `docs/superpowers/specs/2026-10-15-luxpower-tg-bot-design.md` (written when LuxPower was the only device).
+
+## Supported devices
+
+| Device | `DEVICE` | Connection | Setup |
+|--------|----------|------------|-------|
+| LuxPower SNA6000 WPV inverter | `luxpower` (default) | local: WiFi dongle, TCP 8000 | [LuxPower](#luxpower-sna6000-wpv) |
+| EcoFlow Delta Pro power station | `ecoflow` | EcoFlow cloud | [EcoFlow](#ecoflow-delta-pro) |
+| Deye hybrid inverter (SUN-12K-SG05LP3-EU-SM2) | — | Deye Cloud | in progress |
+
+A local device is polled every 15 s, a cloud one every 30 s; a grid change is confirmed after 45 s. A cloud
+device adds its own upload delay on top: the alert can only be as fresh as what the device last sent.
 
 ## Commands
 
@@ -16,7 +28,8 @@ Design: `docs/superpowers/specs/2026-10-15-luxpower-tg-bot-design.md`.
 | `/stop` | subscribers | unsubscribe (`/start` brings you back without approval) |
 | `/subscribers` | admin | list subscribers; remove, approve, reject or restore one |
 
-Any other message gets a short hint with the available commands.
+Any other message gets a short hint with the available commands. Admins get `/subscribers` in their own
+command menu.
 
 ## Battery forecast
 
@@ -85,14 +98,14 @@ extended (Cloud > Cloud Services), or the API stops answering.
 The bot no longer serves the inverter as a UPS (NUT) for the NAS. The NAS runs from an EcoFlow station, so the
 station is its UPS: see [ecoflow-nut](https://github.com/vsguts/ecoflow-nut).
 
-Admins get `/subscribers` in their own command menu.
-
 ## Run
 
+Name the folder after the device, so several instances can sit side by side on one host:
+
 ```bash
-git clone https://github.com/vsguts/luxpower-tg-bot.git
-cd luxpower-tg-bot
-cp .env.example .env    # fill in the token, admin id and serials
+git clone https://github.com/vsguts/powerbot.git powerbot-luxpower
+cd powerbot-luxpower
+cp .env.example .env    # set DEVICE, fill in the token, admin id and the device's credentials
 docker compose up -d --build
 docker compose logs -f
 ```
@@ -104,12 +117,22 @@ admins (`111,222`): each gets the request cards and the admin alerts, and any of
 Update: `git pull && docker compose up -d --build`. The SQLite database (subscribers, event
 journal, detector state) is in `./data`; back it up.
 
-## One local client only
+Everything an instance keeps (`.env`, `./data`, an untracked `compose.override.yaml`) lives inside its folder,
+so the folder can be renamed or moved: `docker compose down`, rename, `docker compose up -d --build`. Compose
+names the containers after the folder, so they change with it.
+
+## LuxPower SNA6000 WPV
+
+`DEVICE=luxpower` (the default) reads the inverter locally through its WiFi dongle on TCP port 8000: set
+`DONGLE_HOST`, `DONGLE_SERIAL` and `INVERTER_SERIAL` (both serials are in the LuxPower app's device list).
+The generator input is read too, so `HAS_GENERATOR` defaults to `true`.
+
+### One local client only
 
 The dongle serves one local TCP client at a time; a second one (SolarAssistant, Home Assistant,
 lxp-bridge, the dump tool) makes both fail. Stop the bot before running anything else against it.
 
-## Calibration
+### Calibration
 
 The register map comes from EG4 off-grid units and is not yet confirmed on the SNA6000 WPV.
 Compare the dump with the inverter display in three situations: grid on, grid off, generator running.
@@ -121,12 +144,11 @@ docker compose start bot
 ```
 
 Check: SOC, battery voltage, battery charge/discharge, load, PV, grid voltage, generator voltage,
-`grid_present`, `gen_running`. Fix `lxbot/luxpower/registers.py` if anything disagrees.
+`grid_present`, `gen_running`. Fix `powerbot/devices/luxpower/registers.py` if anything disagrees.
 
 ## EcoFlow Delta Pro
 
-With `DEVICE=ecoflow` the bot reads an EcoFlow Delta Pro through the EcoFlow cloud instead of a LuxPower
-dongle. The grid is the station's AC input (above 180 V and 45 Hz); a generator on that input reads as the
+With `DEVICE=ecoflow` the bot reads an EcoFlow Delta Pro through the EcoFlow cloud. The grid is the station's AC input (above 180 V and 45 Hz); a generator on that input reads as the
 grid being back, so `HAS_GENERATOR` defaults to `false` and the generator lines and hints are gone. Every poll
 also checks that the station is online: the cloud answers an offline station with its last values, which
 would hide a blackout, so an offline station counts as a lost connection instead. The battery power is the
@@ -146,7 +168,7 @@ ECOFLOW_API_URL=https://api-e.ecoflow.com
 
 The Secret Key controls the station, not just reads it: keep it out of chats and repositories.
 
-To check the field mapping (`lxbot/ecoflow/quota.py`), dump what the cloud reports, for example with the grid
+To check the field mapping (`powerbot/devices/ecoflow/quota.py`), dump what the cloud reports, for example with the grid
 off or while solar charges. The device state goes to the terminal; the file holds only the quota JSON:
 
 ```bash

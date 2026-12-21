@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from lxbot.device.snapshot import DeviceError
-from lxbot.ecoflow.client import EcoFlowClient
+from powerbot.devices.snapshot import DeviceError
+from powerbot.devices.ecoflow.client import EcoFlowClient
 from tests.factories import BASE
 from tests.fake_ecoflow import SERIAL, FakeCloud
 

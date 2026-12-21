@@ -2,10 +2,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from lxbot.monitor.detector import EventType
-from lxbot.schedule.model import DaySchedule, Outage
-from lxbot.schedule.parse import parse_schedule
-from lxbot.schedule.service import (
+from powerbot.monitor.detector import EventType
+from powerbot.schedule.model import DaySchedule, Outage
+from powerbot.schedule.parse import parse_schedule
+from powerbot.schedule.service import (
     HEALTH_KEY,
     POSTED_KEY,
     SCHEDULE_KEY,
@@ -13,7 +13,7 @@ from lxbot.schedule.service import (
     ScheduleService,
     fingerprint,
 )
-from lxbot.schedule.source import ScheduleSourceError
+from powerbot.schedule.source import ScheduleSourceError
 from tests.schedule_factories import GROUP, KYIV, TODAY, TOMORROW, local, make_document
 
 CONFIG = ScheduleConfig(group=GROUP)

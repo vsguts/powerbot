@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from lxbot.schedule.compare import (
+from powerbot.schedule.compare import (
     MatchKind,
     ScheduleMatch,
     current_outage,
@@ -10,7 +10,7 @@ from lxbot.schedule.compare import (
     match_restored,
     next_outage,
 )
-from lxbot.schedule.model import Outage, merge_outages
+from powerbot.schedule.model import Outage, merge_outages
 from tests.schedule_factories import local
 
 WINDOW = timedelta(minutes=30)

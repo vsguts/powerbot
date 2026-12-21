@@ -1,7 +1,7 @@
 from collections.abc import Collection
 from enum import StrEnum
 
-from lxbot.storage.db import Database, Subscriber, SubscriberStatus
+from powerbot.storage.db import Database, Subscriber, SubscriberStatus
 
 
 class StartOutcome(StrEnum):

@@ -1,4 +1,4 @@
-from lxbot.storage.db import Database, SubscriberStatus
+from powerbot.storage.db import Database, SubscriberStatus
 from tests.factories import at
 
 

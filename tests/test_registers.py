@@ -1,8 +1,8 @@
 import pytest
 
-from lxbot.luxpower.frame import parse_read_response, split_frames
-from lxbot.device.snapshot import Snapshot
-from lxbot.luxpower.registers import InvalidReading, decode_reading
+from powerbot.devices.luxpower.frame import parse_read_response, split_frames
+from powerbot.devices.snapshot import Snapshot
+from powerbot.devices.luxpower.registers import InvalidReading, decode_reading
 from tests.factories import BASE
 from tests.fixtures import INPUT_0_40
 

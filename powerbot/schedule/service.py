@@ -6,12 +6,12 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from lxbot.monitor.detector import Event, EventType
-from lxbot.monitor.poller import EventSink
-from lxbot.schedule.model import DaySchedule, Schedule, ScheduleUpdate
-from lxbot.schedule.parse import ScheduleParseError, parse_schedule
-from lxbot.schedule.source import ScheduleSource, ScheduleSourceError
-from lxbot.storage.db import Database
+from powerbot.monitor.detector import Event, EventType
+from powerbot.monitor.poller import EventSink
+from powerbot.schedule.model import DaySchedule, Schedule, ScheduleUpdate
+from powerbot.schedule.parse import ScheduleParseError, parse_schedule
+from powerbot.schedule.source import ScheduleSource, ScheduleSourceError
+from powerbot.storage.db import Database
 
 log = logging.getLogger(__name__)
 

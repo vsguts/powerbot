@@ -1,6 +1,6 @@
 import pytest
 
-from lxbot.luxpower.client import DongleClient, DongleError
+from powerbot.devices.luxpower.client import DongleClient, DongleError
 from tests.factories import BASE
 from tests.fake_dongle import FakeDongle, make_read_response
 from tests.fixtures import HEARTBEAT, INPUT_0_40

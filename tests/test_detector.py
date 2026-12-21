@@ -1,4 +1,4 @@
-from lxbot.monitor.detector import (
+from powerbot.monitor.detector import (
     Audience,
     Debounced,
     Event,

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import IntEnum
 
-from lxbot.device.snapshot import MIN_AC_FREQUENCY, MIN_AC_VOLTAGE, Snapshot
+from powerbot.devices.snapshot import MIN_AC_FREQUENCY, MIN_AC_VOLTAGE, Snapshot
 
 BLOCK_SIZE = 40
 INPUT_BLOCKS = (0, 40, 120, 160)

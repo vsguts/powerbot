@@ -3,10 +3,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from lxbot.config import Settings
-from lxbot.luxpower.client import DongleConfig
-from lxbot.monitor.detector import Thresholds
-from lxbot.storage.db import Database
+from powerbot.config import Settings
+from powerbot.devices.luxpower.client import DongleConfig
+from powerbot.monitor.detector import Thresholds
+from powerbot.storage.db import Database
 from tests.fixtures import DONGLE_SERIAL, INVERTER_SERIAL
 
 

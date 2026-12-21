@@ -1,9 +1,9 @@
 import asyncio
 from datetime import timedelta
 
-from lxbot.monitor.detector import Audience, Event, EventType
-from lxbot.tuya.api import TuyaError
-from lxbot.tuya.scenes import SceneTrigger
+from powerbot.monitor.detector import Audience, Event, EventType
+from powerbot.tuya.api import TuyaError
+from powerbot.tuya.scenes import SceneTrigger
 from tests.factories import at
 
 LOST_SCENE = "sceneLost01"
@@ -126,7 +126,7 @@ async def test_publish_does_not_wait_for_the_cloud():
 
 
 async def test_close_cancels_a_scene_stuck_past_the_grace(monkeypatch):
-    monkeypatch.setattr("lxbot.tuya.scenes.CLOSE_GRACE", 0.01)
+    monkeypatch.setattr("powerbot.tuya.scenes.CLOSE_GRACE", 0.01)
     runner = Runner()
     runner.release = asyncio.Event()
     trigger, sink = make_trigger(runner)

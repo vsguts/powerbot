@@ -1,6 +1,6 @@
 from aiohttp import test_utils, web
 
-from lxbot.tuya.api import SCENE_TRIGGER_PATH, TOKEN_PATH, TuyaConfig, signature, string_to_sign
+from powerbot.tuya.api import SCENE_TRIGGER_PATH, TOKEN_PATH, TuyaConfig, signature, string_to_sign
 
 ACCESS_ID = "test-access-id"
 SECRET = "test-secret"

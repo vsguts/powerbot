@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 
-from lxbot.schedule.model import Outage
+from powerbot.schedule.model import Outage
 
 
 class MatchKind(StrEnum):

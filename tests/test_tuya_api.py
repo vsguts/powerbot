@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from lxbot.tuya.api import TuyaApi, TuyaConfig, TuyaError, signature, string_to_sign
+from powerbot.tuya.api import TuyaApi, TuyaConfig, TuyaError, signature, string_to_sign
 from tests.fake_tuya import ACCESS_ID, SCENE, SECRET, FakeTuya
 
 # The worked examples from Tuya's "Sign requests for cloud authorization" page.

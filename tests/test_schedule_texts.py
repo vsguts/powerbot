@@ -3,10 +3,10 @@ from datetime import UTC, date, timedelta
 
 import pytest
 
-from lxbot.bot import texts
-from lxbot.monitor.detector import Audience, Debounced, Event, EventType, State
-from lxbot.schedule.compare import MatchKind, ScheduleMatch
-from lxbot.schedule.model import DaySchedule, Outage, Schedule, ScheduleUpdate
+from powerbot.bot import texts
+from powerbot.monitor.detector import Audience, Debounced, Event, EventType, State
+from powerbot.schedule.compare import MatchKind, ScheduleMatch
+from powerbot.schedule.model import DaySchedule, Outage, Schedule, ScheduleUpdate
 from tests.factories import make_snapshot
 from tests.schedule_factories import GROUP, KYIV, TODAY, TOMORROW, local
 

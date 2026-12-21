@@ -4,10 +4,10 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Protocol
 
-from lxbot.monitor.detector import Event, EventType
-from lxbot.monitor.poller import EventSink
-from lxbot.schedule.compare import match_lost, match_restored
-from lxbot.schedule.model import Schedule
+from powerbot.monitor.detector import Event, EventType
+from powerbot.monitor.poller import EventSink
+from powerbot.schedule.compare import match_lost, match_restored
+from powerbot.schedule.model import Schedule
 
 log = logging.getLogger(__name__)
 

@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from lxbot.config import ConfigError, ecoflow_config_from_env, settings_from_env
-from lxbot.ecoflow.api import EcoFlowConfig
-from lxbot.luxpower.client import DongleConfig
-from lxbot.monitor.forecast import BatteryConfig
-from lxbot.schedule.service import DEFAULT_URL
+from powerbot.config import ConfigError, ecoflow_config_from_env, settings_from_env
+from powerbot.devices.ecoflow.api import EcoFlowConfig
+from powerbot.devices.luxpower.client import DongleConfig
+from powerbot.monitor.forecast import BatteryConfig
+from powerbot.schedule.service import DEFAULT_URL
 from tests.fixtures import DONGLE_SERIAL, INVERTER_SERIAL
 
 ENV = {

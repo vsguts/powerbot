@@ -1,8 +1,8 @@
 from datetime import timedelta
 
-from lxbot.device.snapshot import DeviceError
-from lxbot.monitor.detector import EventType, Thresholds
-from lxbot.monitor.poller import STATE_KEY, Poller
+from powerbot.devices.snapshot import DeviceError
+from powerbot.monitor.detector import EventType, Thresholds
+from powerbot.monitor.poller import STATE_KEY, Poller
 from tests.factories import at, make_snapshot
 
 
