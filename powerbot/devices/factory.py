@@ -2,12 +2,14 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any, Protocol
 
+from powerbot.devices.deye.api import DeyeConfig
+from powerbot.devices.deye.client import DeyeClient
 from powerbot.devices.ecoflow.api import EcoFlowConfig
 from powerbot.devices.ecoflow.client import EcoFlowClient
 from powerbot.devices.luxpower.client import DongleClient, DongleConfig
 from powerbot.devices.snapshot import Snapshot
 
-DeviceConfig = DongleConfig | EcoFlowConfig
+DeviceConfig = DongleConfig | EcoFlowConfig | DeyeConfig
 
 
 class DeviceClient(Protocol):
@@ -19,6 +21,7 @@ class DeviceClient(Protocol):
 _CLIENTS: dict[type, Callable[[Any], DeviceClient]] = {
     DongleConfig: DongleClient,
     EcoFlowConfig: EcoFlowClient,
+    DeyeConfig: DeyeClient,
 }
 
 

@@ -31,6 +31,7 @@ class FakeDeyeCloud:
         ]
         self.device_state = 1
         self.collection_time = 1_800_000_000
+        self.data_list: list[dict] = [{"key": "SOC", "value": "87", "unit": "%", "name": "SOC"}]
         self.expires_in: object = "5183999"
         self.status = 200
         self.token_requests = 0
@@ -81,9 +82,10 @@ class FakeDeyeCloud:
                 "deviceType": "INVERTER",
                 "deviceState": self.device_state,
                 "collectionTime": self.collection_time,
-                "dataList": [{"key": "SOC", "value": "87", "unit": "%", "name": "SOC"}],
+                "dataList": self.data_list,
             }
             for sn in serials
+            if sn == INVERTER_SN
         ]
         return web.json_response(OK | {"deviceDataList": data})
 

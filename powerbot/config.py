@@ -41,8 +41,15 @@ _MAX_REPEAT_MINUTES = 24 * 60
 
 LUXPOWER = "luxpower"
 ECOFLOW = "ecoflow"
-# EcoFlow does not publish its cloud rate limit: ask it half as often as the local dongle.
-_POLL_INTERVALS = {LUXPOWER: "15", ECOFLOW: "30"}
+DEYE = "deye"
+# EcoFlow does not publish its cloud rate limit: ask it half as often as the local dongle. A Deye dongle
+# reports to its cloud only every few minutes, so polling it faster would reread the same data.
+_POLL_INTERVALS = {LUXPOWER: "15", ECOFLOW: "30", DEYE: "60"}
+# The dump tool can list a Deye account's inverters; the bot has to know which one to watch.
+_DEVICE_REQUIRED = {LUXPOWER: _DONGLE_REQUIRED, ECOFLOW: _ECOFLOW_REQUIRED, DEYE: (*_DEYE_REQUIRED, "DEYE_SERIAL")}
+# A Deye dongle reports a sample every ~5 min, so repeated polls reread the same one and confirm nothing; the
+# inverter itself waits for a stable grid before it closes its relay. The first sample decides.
+_FIRST_SAMPLE_DECIDES = frozenset({DEYE})
 _TRUE, _FALSE = frozenset({"1", "true", "yes"}), frozenset({"0", "false", "no"})
 
 
@@ -122,7 +129,7 @@ def _flag(env: Mapping[str, str], name: str, default: bool) -> bool:
 def _device(env: Mapping[str, str]) -> str:
     device = env.get("DEVICE", "").strip().lower() or LUXPOWER
     if device not in _POLL_INTERVALS:
-        raise ConfigError(f"DEVICE must be {LUXPOWER} or {ECOFLOW}")
+        raise ConfigError(f"DEVICE must be one of: {', '.join(_POLL_INTERVALS)}")
     return device
 
 
@@ -250,23 +257,44 @@ def deye_config_from_env(env: Mapping[str, str]) -> DeyeConfig:
         api_url=api_url,
     )
 
+
+def _device_config(env: Mapping[str, str], device: str) -> DeviceConfig:
+    if device == LUXPOWER:
+        return dongle_config_from_env(env)
+    if device == ECOFLOW:
+        return ecoflow_config_from_env(env)
+    return deye_config_from_env(env)
+
+
+# The confirming polls of a change must fit in the streak window, or a slow poll (every 60 s: the third poll
+# lands about 121 s after the first) restarts the streak forever and a change is never confirmed.
+def _streak_age(poll_interval: float, confirm_polls: int) -> timedelta:
+    return max(Thresholds.max_streak_age, timedelta(seconds=poll_interval * confirm_polls))
+
+
 def settings_from_env(env: Mapping[str, str] = os.environ) -> Settings:
     device = _device(env)
-    _require(env, _REQUIRED + (_DONGLE_REQUIRED if device == LUXPOWER else _ECOFLOW_REQUIRED))
+    _require(env, _REQUIRED + _DEVICE_REQUIRED[device])
+    poll_interval = _positive(env, "POLL_INTERVAL", _POLL_INTERVALS[device])
+    first_sample_decides = device in _FIRST_SAMPLE_DECIDES
+    confirm_polls = 1 if first_sample_decides else Thresholds.confirm_polls
     thresholds = Thresholds(
         soc_low=_number(env, "SOC_LOW", "30", int),
         soc_critical=_number(env, "SOC_CRITICAL", "15", int),
         soc_gen_full=_number(env, "SOC_GEN_FULL", "90", int),
         battery=battery_config_from_env(env),
+        confirm_polls=confirm_polls,
+        battery_confirm_polls=1 if first_sample_decides else Thresholds.battery_confirm_polls,
+        max_streak_age=_streak_age(poll_interval, confirm_polls),
     )
     if not thresholds.soc_critical < thresholds.soc_low < thresholds.soc_gen_full:
         raise ConfigError("thresholds must satisfy SOC_CRITICAL < SOC_LOW < SOC_GEN_FULL")
     return Settings(
         bot_token=env["BOT_TOKEN"],
         admin_chat_ids=_admin_ids(env),
-        device=dongle_config_from_env(env) if device == LUXPOWER else ecoflow_config_from_env(env),
+        device=_device_config(env, device),
         thresholds=thresholds,
-        poll_interval=_positive(env, "POLL_INTERVAL", _POLL_INTERVALS[device]),
+        poll_interval=poll_interval,
         tz=_timezone(env),
         db_path=Path(env.get("DB_PATH", "data/bot.sqlite3")),
         schedule=schedule_config_from_env(env),
