@@ -15,9 +15,10 @@ Design: `docs/superpowers/specs/2026-10-15-luxpower-tg-bot-design.md` (written w
 | EcoFlow Delta Pro power station | `ecoflow` | EcoFlow cloud | [EcoFlow](#ecoflow-delta-pro) |
 | Deye hybrid inverter (SUN-12K-SG05LP3-EU-SM2) | `deye` | Deye Cloud | [Deye](#deye-hybrid-inverter) |
 
-A local device is polled every 15 s, EcoFlow every 30 s and Deye every 60 s; a grid change is confirmed by three
-polls in a row, so after about 45 s, 1 min and 2 min. A cloud device adds its own upload delay on top: the alert can
-only be as fresh as what the device last sent.
+A local device is polled every 15 s and EcoFlow every 30 s; a grid change is confirmed by three polls in a row, so
+after about 45 s and 1 min. Deye is polled every 60 s, but its dongle sends a sample only every ~5 min, so repeated
+polls would reread the same sample: the first sample showing a change decides, and the alert comes 0.5–6 min after
+the change. A cloud device can only be as fresh as what it last sent.
 
 ## Commands
 

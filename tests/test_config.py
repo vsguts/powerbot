@@ -359,12 +359,22 @@ def test_deye_device_polls_every_minute_without_a_generator():
     [
         (ENV, timedelta(minutes=2)),
         (ECOFLOW_ENV, timedelta(minutes=2)),
-        (DEYE_SETTINGS_ENV, timedelta(minutes=3)),
+        (ECOFLOW_ENV | {"POLL_INTERVAL": "60"}, timedelta(minutes=3)),
         (ENV | {"POLL_INTERVAL": "90"}, timedelta(seconds=270)),
+        (DEYE_SETTINGS_ENV, timedelta(minutes=2)),
     ],
 )
 def test_the_confirming_polls_fit_in_the_streak_window(env, window):
     assert settings_from_env(env).thresholds.max_streak_age == window
+
+
+@pytest.mark.parametrize(
+    ("env", "grid_polls", "battery_polls"),
+    [(ENV, 3, 2), (ECOFLOW_ENV, 3, 2), (DEYE_SETTINGS_ENV, 1, 1)],
+)
+def test_the_first_deye_sample_decides(env, grid_polls, battery_polls):
+    thresholds = settings_from_env(env).thresholds
+    assert (thresholds.confirm_polls, thresholds.battery_confirm_polls) == (grid_polls, battery_polls)
 
 
 def test_deye_device_needs_the_serial_and_lists_every_missing_variable():

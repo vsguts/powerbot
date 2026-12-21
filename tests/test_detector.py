@@ -87,6 +87,15 @@ def test_polls_a_minute_apart_confirm_within_a_three_minute_window():
     assert types(events) == [EventType.GRID_RESTORED]
 
 
+def test_with_one_confirming_poll_the_first_sample_decides():
+    first = replace(T, confirm_polls=1, battery_confirm_polls=1)
+    state, _ = detect(None, make_snapshot(0), first)
+    state, events = detect(state, make_snapshot(20, grid=False, soc=T.soc_low), first)
+    assert types(events) == [EventType.GRID_LOST, EventType.BATTERY_LOW]
+    _, events = detect(state, make_snapshot(40, soc=T.soc_low), first)
+    assert types(events) == [EventType.GRID_RESTORED]
+
+
 def test_polls_a_minute_apart_never_confirm_within_the_default_window():
     state, _ = detect(None, make_snapshot(0, grid=False), T)
     for n in range(1, 6):

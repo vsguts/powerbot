@@ -47,6 +47,9 @@ DEYE = "deye"
 _POLL_INTERVALS = {LUXPOWER: "15", ECOFLOW: "30", DEYE: "60"}
 # The dump tool can list a Deye account's inverters; the bot has to know which one to watch.
 _DEVICE_REQUIRED = {LUXPOWER: _DONGLE_REQUIRED, ECOFLOW: _ECOFLOW_REQUIRED, DEYE: (*_DEYE_REQUIRED, "DEYE_SERIAL")}
+# A Deye dongle reports a sample every ~5 min, so repeated polls reread the same one and confirm nothing; the
+# inverter itself waits for a stable grid before it closes its relay. The first sample decides.
+_FIRST_SAMPLE_DECIDES = frozenset({DEYE})
 _TRUE, _FALSE = frozenset({"1", "true", "yes"}), frozenset({"0", "false", "no"})
 
 
@@ -263,22 +266,26 @@ def _device_config(env: Mapping[str, str], device: str) -> DeviceConfig:
     return deye_config_from_env(env)
 
 
-# The confirming polls of a change must fit in the streak window, or a slow poll (Deye: every 60 s, so the third
-# poll lands about 121 s after the first) restarts the streak forever and a change is never confirmed.
-def _streak_age(poll_interval: float) -> timedelta:
-    return max(Thresholds.max_streak_age, timedelta(seconds=poll_interval * Thresholds.confirm_polls))
+# The confirming polls of a change must fit in the streak window, or a slow poll (every 60 s: the third poll
+# lands about 121 s after the first) restarts the streak forever and a change is never confirmed.
+def _streak_age(poll_interval: float, confirm_polls: int) -> timedelta:
+    return max(Thresholds.max_streak_age, timedelta(seconds=poll_interval * confirm_polls))
 
 
 def settings_from_env(env: Mapping[str, str] = os.environ) -> Settings:
     device = _device(env)
     _require(env, _REQUIRED + _DEVICE_REQUIRED[device])
     poll_interval = _positive(env, "POLL_INTERVAL", _POLL_INTERVALS[device])
+    first_sample_decides = device in _FIRST_SAMPLE_DECIDES
+    confirm_polls = 1 if first_sample_decides else Thresholds.confirm_polls
     thresholds = Thresholds(
         soc_low=_number(env, "SOC_LOW", "30", int),
         soc_critical=_number(env, "SOC_CRITICAL", "15", int),
         soc_gen_full=_number(env, "SOC_GEN_FULL", "90", int),
         battery=battery_config_from_env(env),
-        max_streak_age=_streak_age(poll_interval),
+        confirm_polls=confirm_polls,
+        battery_confirm_polls=1 if first_sample_decides else Thresholds.battery_confirm_polls,
+        max_streak_age=_streak_age(poll_interval, confirm_polls),
     )
     if not thresholds.soc_critical < thresholds.soc_low < thresholds.soc_gen_full:
         raise ConfigError("thresholds must satisfy SOC_CRITICAL < SOC_LOW < SOC_GEN_FULL")
