@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from powerbot.config import ConfigError, deye_config_from_env, ecoflow_config_from_env, settings_from_env
+from powerbot.devices.deye.api import DeyeConfig
 from powerbot.devices.ecoflow.api import EcoFlowConfig
 from powerbot.devices.luxpower.client import DongleConfig
 from powerbot.monitor.forecast import BatteryConfig
@@ -341,9 +342,26 @@ def test_ecoflow_device_lists_its_own_missing_variables():
         settings_from_env({k: v for k, v in ECOFLOW_ENV.items() if k != "ECOFLOW_SECRET_KEY"})
 
 
+
+DEYE_SETTINGS_ENV = {"BOT_TOKEN": "token", "ADMIN_CHAT_ID": "12345", "DEVICE": "deye", "DEYE_SERIAL": "2400000001"} | DEYE_ENV
+
+
+def test_deye_device_polls_every_minute_without_a_generator():
+    settings = settings_from_env(DEYE_SETTINGS_ENV)
+    assert isinstance(settings.device, DeyeConfig)
+    assert settings.device.serial == "2400000001"
+    assert settings.poll_interval == 60
+    assert not settings.has_generator
+
+
+def test_deye_device_needs_the_serial_and_lists_every_missing_variable():
+    env = {k: v for k, v in DEYE_SETTINGS_ENV.items() if k not in {"DEYE_SERIAL", "DEYE_EMAIL"}}
+    with pytest.raises(ConfigError, match="missing environment variables: DEYE_EMAIL, DEYE_SERIAL$"):
+        settings_from_env(env)
+
 def test_device_is_case_insensitive_and_checked():
     assert isinstance(settings_from_env(ECOFLOW_ENV | {"DEVICE": " EcoFlow "}).device, EcoFlowConfig)
-    with pytest.raises(ConfigError, match="DEVICE must be luxpower or ecoflow"):
+    with pytest.raises(ConfigError, match="DEVICE must be one of: luxpower, ecoflow, deye"):
         settings_from_env(ENV | {"DEVICE": "victron"})
 
 

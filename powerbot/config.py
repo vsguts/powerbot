@@ -41,8 +41,12 @@ _MAX_REPEAT_MINUTES = 24 * 60
 
 LUXPOWER = "luxpower"
 ECOFLOW = "ecoflow"
-# EcoFlow does not publish its cloud rate limit: ask it half as often as the local dongle.
-_POLL_INTERVALS = {LUXPOWER: "15", ECOFLOW: "30"}
+DEYE = "deye"
+# EcoFlow does not publish its cloud rate limit: ask it half as often as the local dongle. A Deye dongle
+# reports to its cloud only every few minutes, so polling it faster would reread the same data.
+_POLL_INTERVALS = {LUXPOWER: "15", ECOFLOW: "30", DEYE: "60"}
+# The dump tool can list a Deye account's inverters; the bot has to know which one to watch.
+_DEVICE_REQUIRED = {LUXPOWER: _DONGLE_REQUIRED, ECOFLOW: _ECOFLOW_REQUIRED, DEYE: (*_DEYE_REQUIRED, "DEYE_SERIAL")}
 _TRUE, _FALSE = frozenset({"1", "true", "yes"}), frozenset({"0", "false", "no"})
 
 
@@ -122,7 +126,7 @@ def _flag(env: Mapping[str, str], name: str, default: bool) -> bool:
 def _device(env: Mapping[str, str]) -> str:
     device = env.get("DEVICE", "").strip().lower() or LUXPOWER
     if device not in _POLL_INTERVALS:
-        raise ConfigError(f"DEVICE must be {LUXPOWER} or {ECOFLOW}")
+        raise ConfigError(f"DEVICE must be one of: {', '.join(_POLL_INTERVALS)}")
     return device
 
 
@@ -250,9 +254,18 @@ def deye_config_from_env(env: Mapping[str, str]) -> DeyeConfig:
         api_url=api_url,
     )
 
+
+def _device_config(env: Mapping[str, str], device: str) -> DeviceConfig:
+    if device == LUXPOWER:
+        return dongle_config_from_env(env)
+    if device == ECOFLOW:
+        return ecoflow_config_from_env(env)
+    return deye_config_from_env(env)
+
+
 def settings_from_env(env: Mapping[str, str] = os.environ) -> Settings:
     device = _device(env)
-    _require(env, _REQUIRED + (_DONGLE_REQUIRED if device == LUXPOWER else _ECOFLOW_REQUIRED))
+    _require(env, _REQUIRED + _DEVICE_REQUIRED[device])
     thresholds = Thresholds(
         soc_low=_number(env, "SOC_LOW", "30", int),
         soc_critical=_number(env, "SOC_CRITICAL", "15", int),
@@ -264,7 +277,7 @@ def settings_from_env(env: Mapping[str, str] = os.environ) -> Settings:
     return Settings(
         bot_token=env["BOT_TOKEN"],
         admin_chat_ids=_admin_ids(env),
-        device=dongle_config_from_env(env) if device == LUXPOWER else ecoflow_config_from_env(env),
+        device=_device_config(env, device),
         thresholds=thresholds,
         poll_interval=_positive(env, "POLL_INTERVAL", _POLL_INTERVALS[device]),
         tz=_timezone(env),

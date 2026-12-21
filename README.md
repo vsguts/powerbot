@@ -13,10 +13,11 @@ Design: `docs/superpowers/specs/2026-10-15-luxpower-tg-bot-design.md` (written w
 |--------|----------|------------|-------|
 | LuxPower SNA6000 WPV inverter | `luxpower` (default) | local: WiFi dongle, TCP 8000 | [LuxPower](#luxpower-sna6000-wpv) |
 | EcoFlow Delta Pro power station | `ecoflow` | EcoFlow cloud | [EcoFlow](#ecoflow-delta-pro) |
-| Deye hybrid inverter (SUN-12K-SG05LP3-EU-SM2) | — | Deye Cloud | [Deye](#deye-in-progress): dump tool only |
+| Deye hybrid inverter (SUN-12K-SG05LP3-EU-SM2) | `deye` | Deye Cloud | [Deye](#deye-hybrid-inverter) |
 
-A local device is polled every 15 s, a cloud one every 30 s; a grid change is confirmed after 45 s. A cloud
-device adds its own upload delay on top: the alert can only be as fresh as what the device last sent.
+A local device is polled every 15 s, EcoFlow every 30 s and Deye every 60 s; a grid change is confirmed after
+45 s. A cloud device adds its own upload delay on top: the alert can only be as fresh as what the device last
+sent.
 
 ## Commands
 
@@ -175,10 +176,16 @@ off or while solar charges. The device state goes to the terminal; the file hold
 docker compose run --rm -T bot python -m tools.dump_ecoflow > delta-pro-grid-on.json
 ```
 
-## Deye (in progress)
+## Deye hybrid inverter
 
-The bot cannot watch a Deye inverter yet: so far there is only a tool that dumps what Deye Cloud reports, to map
-its fields. Credentials come from the [Deye developer portal](https://developer.deyecloud.com): sign in with
+With `DEVICE=deye` the bot reads a Deye hybrid inverter through Deye Cloud. The fields come from a
+SUN-12K-SG05LP3-EU-SM2 (three-phase) read while the grid was out; the battery power's sign is not yet confirmed
+on a charging battery. The grid counts as lost as soon as any phase is: the bot takes the lowest of the three
+phase voltages, as the inverter itself drops the grid when one phase fails. There is no generator input, so
+`HAS_GENERATOR` defaults to `false`. The cloud answers an offline inverter with its last data, so an inverter
+the cloud marks offline, or one whose data is more than 10 minutes old, counts as a lost connection instead.
+
+Credentials come from the [Deye developer portal](https://developer.deyecloud.com): sign in with
 the Deye Cloud account the inverter is bound to, open Application and create one with Station Monitoring and
 Device Monitoring only (Commission Control would let the key change the inverter's settings). Its page then shows
 the AppId and AppSecret.
@@ -197,11 +204,11 @@ DEYE_EMAIL=
 DEYE_PASSWORD_SHA256=
 # Optional: https://us1-developer.deyecloud.com/v1.0 for the US data center
 DEYE_API_URL=https://eu1-developer.deyecloud.com/v1.0
-# Optional: the inverter's serial; empty dumps every inverter on the account
+# The inverter's serial; the dump tool below lists the account's inverters
 DEYE_SERIAL=
 ```
 
-Dump what the cloud reports, for example with the grid on and with the grid off. Stations, devices and how old
+To find the serial or check the field mapping (`powerbot/devices/deye/points.py`), dump what the cloud reports, for example with the grid on and with the grid off. Stations, devices and how old
 the data is go to the terminal; the file holds only the inverters' latest data:
 
 ```bash

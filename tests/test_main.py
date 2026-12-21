@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramServerError
 from aiogram.methods import GetMe
 
+from powerbot.devices.deye.api import DeyeConfig
+from powerbot.devices.deye.client import DeyeClient
 from powerbot.devices.ecoflow.api import EcoFlowConfig
 from powerbot.devices.ecoflow.client import EcoFlowClient
 from powerbot.devices.factory import device_client
@@ -187,6 +189,7 @@ def test_device_client_follows_the_device_config():
     ecoflow = device_client(EcoFlowConfig("access", "secret", "DCABZ0000000001"))
     assert isinstance(dongle, DongleClient)
     assert isinstance(ecoflow, EcoFlowClient)
+    assert isinstance(device_client(DeyeConfig("app", "secret", "a@b.c", "0" * 64, serial="2400000001")), DeyeClient)
 
 
 async def test_admins_get_their_own_menu_and_a_missing_chat_does_not_block_start():
