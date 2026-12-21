@@ -1,9 +1,10 @@
+import hashlib
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
-from powerbot.config import ConfigError, ecoflow_config_from_env, settings_from_env
+from powerbot.config import ConfigError, deye_config_from_env, ecoflow_config_from_env, settings_from_env
 from powerbot.devices.ecoflow.api import EcoFlowConfig
 from powerbot.devices.luxpower.client import DongleConfig
 from powerbot.monitor.forecast import BatteryConfig
@@ -186,6 +187,49 @@ def test_ecoflow_blank_credentials_are_missing():
     with pytest.raises(ConfigError, match="ECOFLOW_SECRET_KEY"):
         ecoflow_config_from_env({"ECOFLOW_ACCESS_KEY": "a", "ECOFLOW_SECRET_KEY": " ", "ECOFLOW_SERIAL": "x"})
 
+
+
+DEYE_ENV = {
+    "DEYE_APP_ID": " 202612210000001 ",
+    "DEYE_APP_SECRET": "secret",
+    "DEYE_EMAIL": "owner@example.com",
+    "DEYE_PASSWORD_SHA256": hashlib.sha256(b"password").hexdigest().upper(),
+}
+
+
+def test_deye_config_defaults_to_the_european_cloud_without_a_serial():
+    config = deye_config_from_env(DEYE_ENV)
+    assert (config.app_id, config.email, config.serial) == ("202612210000001", "owner@example.com", "")
+    assert config.password_sha256 == hashlib.sha256(b"password").hexdigest()
+    assert config.api_url == "https://eu1-developer.deyecloud.com/v1.0"
+
+
+def test_deye_api_url_override_drops_the_trailing_slash():
+    env = DEYE_ENV | {"DEYE_API_URL": "https://us1-developer.deyecloud.com/v1.0/", "DEYE_SERIAL": "2400000001"}
+    config = deye_config_from_env(env)
+    assert (config.api_url, config.serial) == ("https://us1-developer.deyecloud.com/v1.0", "2400000001")
+
+
+@pytest.mark.parametrize("name", ["DEYE_APP_ID", "DEYE_APP_SECRET", "DEYE_EMAIL", "DEYE_PASSWORD_SHA256"])
+def test_deye_blank_credentials_are_missing(name):
+    with pytest.raises(ConfigError, match=name):
+        deye_config_from_env(DEYE_ENV | {name: " "})
+
+
+@pytest.mark.parametrize("value", ["password", "ab" * 31, "g" * 64])
+def test_deye_password_must_be_a_sha256(value):
+    with pytest.raises(ConfigError, match="64 hex characters"):
+        deye_config_from_env(DEYE_ENV | {"DEYE_PASSWORD_SHA256": value})
+
+
+def test_deye_password_hash_of_an_empty_prompt_is_refused():
+    with pytest.raises(ConfigError, match="empty password"):
+        deye_config_from_env(DEYE_ENV | {"DEYE_PASSWORD_SHA256": hashlib.sha256(b"").hexdigest()})
+
+
+def test_deye_api_url_must_be_https():
+    with pytest.raises(ConfigError, match="https"):
+        deye_config_from_env(DEYE_ENV | {"DEYE_API_URL": "http://eu1-developer.deyecloud.com/v1.0"})
 
 @pytest.mark.parametrize("name", ["DIGEST_TODAY_AT", "DIGEST_TOMORROW_AT", "SCHEDULE_PENDING_AT"])
 def test_retired_digest_times_only_warn(caplog, name):
