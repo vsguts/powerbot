@@ -62,6 +62,8 @@ class Event:
     detail: str | None = None
     # Sent without a sound (night-time schedule messages); never set on grid or battery alerts.
     silent: bool = False
+    # A three-phase grid lost: the phase voltages, to tell one missing phase from a full outage.
+    grid_phases_v: tuple[float, ...] | None = None
 
     @property
     def audience(self) -> Audience:
@@ -86,6 +88,8 @@ class Event:
             payload["cause"] = str(self.cause)
         if self.detail is not None:
             payload["detail"] = self.detail
+        if self.grid_phases_v is not None:
+            payload["grid_phases_v"] = list(self.grid_phases_v)
         return payload
 
 
@@ -212,7 +216,7 @@ def detect(state: State | None, snapshot: Snapshot, thresholds: Thresholds) -> t
             events.append(Event(EventType.GRID_RESTORED, grid.since, soc, duration, gen_was_running=gen.value))
             new = replace(new, low_sent=False, critical_sent=False)
         else:
-            events.append(Event(EventType.GRID_LOST, grid.since, soc, duration))
+            events.append(Event(EventType.GRID_LOST, grid.since, soc, duration, grid_phases_v=snapshot.grid_phases_v))
 
     if gen.value != state.gen.value:
         events.append(Event(EventType.GEN_STARTED if gen.value else EventType.GEN_STOPPED, gen.since, soc))

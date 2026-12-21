@@ -96,6 +96,16 @@ def test_with_one_confirming_poll_the_first_sample_decides():
     assert types(events) == [EventType.GRID_RESTORED]
 
 
+
+def test_grid_lost_carries_the_phase_voltages():
+    first = replace(T, confirm_polls=1)
+    state, _ = detect(None, make_snapshot(0), first)
+    one_down = make_snapshot(1, grid=False, grid_phases_v=(228.0, 0.0, 230.0))
+    _, [event] = detect(state, one_down, first)
+    assert event.type is EventType.GRID_LOST
+    assert event.grid_phases_v == (228.0, 0.0, 230.0)
+    assert event.to_payload()["grid_phases_v"] == [228.0, 0.0, 230.0]
+
 def test_polls_a_minute_apart_never_confirm_within_the_default_window():
     state, _ = detect(None, make_snapshot(0, grid=False), T)
     for n in range(1, 6):

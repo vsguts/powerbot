@@ -184,7 +184,8 @@ SUN-12K-SG05LP3-EU-SM2 (three-phase) read with the grid out and back. The grid c
 is: the bot takes the lowest of the three phase voltages, as the inverter itself drops the grid when one phase
 fails. There is no generator input, so `HAS_GENERATOR` defaults to `false`. The cloud answers an offline inverter
 with its last data, so an inverter the cloud marks offline, or one whose data is more than 10 minutes old, counts
-as a lost connection instead.
+as a lost connection instead. `/status` shows the three phase voltages and the load on each phase; when only some
+phases are gone, `/status` and "Світло зникло" name them.
 
 Credentials come from the [Deye developer portal](https://developer.deyecloud.com): sign in with
 the Deye Cloud account the inverter is bound to, open Application and create one with Station Monitoring and

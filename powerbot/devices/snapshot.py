@@ -13,6 +13,11 @@ class DeviceError(Exception):
     pass
 
 
+def missing_phases(phases_v: tuple[float, ...]) -> tuple[int, ...]:
+    """Numbers (from 1) of the phases without a usable voltage."""
+    return tuple(number for number, volts in enumerate(phases_v, start=1) if volts <= MIN_AC_VOLTAGE)
+
+
 @dataclass(frozen=True)
 class Snapshot:
     taken_at: datetime
@@ -24,6 +29,9 @@ class Snapshot:
     grid_v: float
     grid_hz: float
     gen_running: bool
+    # Three-phase devices only, L1 first; grid_v is then the lowest phase.
+    grid_phases_v: tuple[float, ...] | None = None
+    load_phases_w: tuple[int, ...] | None = None
 
     @property
     def grid_present(self) -> bool:
