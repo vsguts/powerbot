@@ -1,8 +1,8 @@
 """Deye hybrid inverter data points, as Deye Cloud's /device/latest reports them, mapped onto the shared Snapshot.
 
-Keys and units come from a dump of a SUN-12K-SG05LP3-EU-SM2 taken while the grid was out
-(tools/dump_deye.py): values arrive as strings, voltages in V, powers in W. The battery power's sign is
-inferred from that dump only (positive while discharging) until a dump taken while the battery charges.
+Keys and units come from dumps of a SUN-12K-SG05LP3-EU-SM2 with the grid out and back (tools/dump_deye.py):
+values arrive as strings, voltages in V, powers in W. Deye reports the battery power positive while it
+discharges and negative while it charges, the opposite of the Snapshot.
 """
 
 from collections.abc import Mapping, Sequence

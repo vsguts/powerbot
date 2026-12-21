@@ -6,8 +6,9 @@ import pytest
 from powerbot.devices.deye.points import InvalidPoints, decode_points, points_by_key
 from tests.factories import BASE
 
-GRID_OFF = json.loads((Path(__file__).parent / "fixtures" / "deye-grid-off.json").read_text())
-POINTS = points_by_key(GRID_OFF["dataList"])
+FIXTURES = Path(__file__).parent / "fixtures"
+POINTS = points_by_key(json.loads((FIXTURES / "deye-grid-off.json").read_text())["dataList"])
+GRID_ON_POINTS = points_by_key(json.loads((FIXTURES / "deye-grid-on.json").read_text())["dataList"])
 
 
 def test_a_real_grid_off_reading():
@@ -18,6 +19,15 @@ def test_a_real_grid_off_reading():
     assert (snapshot.grid_v, snapshot.grid_hz) == (0.0, 0.0)
     assert not snapshot.grid_present
     assert not snapshot.gen_running
+
+
+def test_a_real_grid_on_reading_while_the_battery_charges():
+    snapshot = decode_points(GRID_ON_POINTS, BASE)
+    assert (snapshot.soc, snapshot.load_w, snapshot.pv_w) == (38, 4370, 0)
+    assert snapshot.battery_w == 3061
+    # The lowest phase: the feeder sagged under the house's load right after the grid came back.
+    assert (snapshot.grid_v, snapshot.grid_hz) == (197.4, 50.0)
+    assert snapshot.grid_present
 
 
 def test_all_three_phases_up_is_the_grid_present():

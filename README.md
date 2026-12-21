@@ -179,11 +179,11 @@ docker compose run --rm -T bot python -m tools.dump_ecoflow > delta-pro-grid-on.
 ## Deye hybrid inverter
 
 With `DEVICE=deye` the bot reads a Deye hybrid inverter through Deye Cloud. The fields come from a
-SUN-12K-SG05LP3-EU-SM2 (three-phase) read while the grid was out; the battery power's sign is not yet confirmed
-on a charging battery. The grid counts as lost as soon as any phase is: the bot takes the lowest of the three
-phase voltages, as the inverter itself drops the grid when one phase fails. There is no generator input, so
-`HAS_GENERATOR` defaults to `false`. The cloud answers an offline inverter with its last data, so an inverter
-the cloud marks offline, or one whose data is more than 10 minutes old, counts as a lost connection instead.
+SUN-12K-SG05LP3-EU-SM2 (three-phase) read with the grid out and back. The grid counts as lost as soon as any phase
+is: the bot takes the lowest of the three phase voltages, as the inverter itself drops the grid when one phase
+fails. There is no generator input, so `HAS_GENERATOR` defaults to `false`. The cloud answers an offline inverter
+with its last data, so an inverter the cloud marks offline, or one whose data is more than 10 minutes old, counts
+as a lost connection instead.
 
 Credentials come from the [Deye developer portal](https://developer.deyecloud.com): sign in with
 the Deye Cloud account the inverter is bound to, open Application and create one with Station Monitoring and
