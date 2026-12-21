@@ -13,7 +13,7 @@ Design: `docs/superpowers/specs/2026-10-15-luxpower-tg-bot-design.md` (written w
 |--------|----------|------------|-------|
 | LuxPower SNA6000 WPV inverter | `luxpower` (default) | local: WiFi dongle, TCP 8000 | [LuxPower](#luxpower-sna6000-wpv) |
 | EcoFlow Delta Pro power station | `ecoflow` | EcoFlow cloud | [EcoFlow](#ecoflow-delta-pro) |
-| Deye hybrid inverter (SUN-12K-SG05LP3-EU-SM2) | — | Deye Cloud | in progress |
+| Deye hybrid inverter (SUN-12K-SG05LP3-EU-SM2) | — | Deye Cloud | [Deye](#deye-in-progress): dump tool only |
 
 A local device is polled every 15 s, a cloud one every 30 s; a grid change is confirmed after 45 s. A cloud
 device adds its own upload delay on top: the alert can only be as fresh as what the device last sent.
@@ -173,6 +173,39 @@ off or while solar charges. The device state goes to the terminal; the file hold
 
 ```bash
 docker compose run --rm -T bot python -m tools.dump_ecoflow > delta-pro-grid-on.json
+```
+
+## Deye (in progress)
+
+The bot cannot watch a Deye inverter yet: so far there is only a tool that dumps what Deye Cloud reports, to map
+its fields. Credentials come from the [Deye developer portal](https://developer.deyecloud.com): sign in with
+the Deye Cloud account the inverter is bound to, open Application and create one with Station Monitoring and
+Device Monitoring only (Commission Control would let the key change the inverter's settings). Its page then shows
+the AppId and AppSecret.
+
+The API logs in with the account's email and the SHA-256 of its password; the bot keeps only the hash. Compute
+it where the password never reaches a file or the shell history:
+
+```bash
+read -rs P && printf %s "$P" | shasum -a 256 | cut -d' ' -f1; unset P
+```
+
+```bash
+DEYE_APP_ID=
+DEYE_APP_SECRET=
+DEYE_EMAIL=
+DEYE_PASSWORD_SHA256=
+# Optional: https://us1-developer.deyecloud.com/v1.0 for the US data center
+DEYE_API_URL=https://eu1-developer.deyecloud.com/v1.0
+# Optional: the inverter's serial; empty dumps every inverter on the account
+DEYE_SERIAL=
+```
+
+Dump what the cloud reports, for example with the grid on and with the grid off. Stations, devices and how old
+the data is go to the terminal; the file holds only the inverters' latest data:
+
+```bash
+docker compose run --rm -T bot python -m tools.dump_deye > deye-grid-on.json
 ```
 
 ## Development

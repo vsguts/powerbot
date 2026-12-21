@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import math
 import os
@@ -9,6 +10,8 @@ from pathlib import Path
 from typing import TypeVar
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from powerbot.devices.deye.api import DEFAULT_API_URL as DEYE_DEFAULT_API_URL
+from powerbot.devices.deye.api import DeyeConfig
 from powerbot.devices.ecoflow.api import DEFAULT_API_URL, EcoFlowConfig
 from powerbot.devices.factory import DeviceConfig
 from powerbot.devices.luxpower.client import DongleConfig
@@ -23,6 +26,7 @@ from powerbot.tuya.api import TuyaConfig
 _REQUIRED = ("BOT_TOKEN", "ADMIN_CHAT_ID")
 _DONGLE_REQUIRED = ("DONGLE_HOST", "DONGLE_SERIAL", "INVERTER_SERIAL")
 _ECOFLOW_REQUIRED = ("ECOFLOW_ACCESS_KEY", "ECOFLOW_SECRET_KEY", "ECOFLOW_SERIAL")
+_DEYE_REQUIRED = ("DEYE_APP_ID", "DEYE_APP_SECRET", "DEYE_EMAIL", "DEYE_PASSWORD_SHA256")
 _RETIRED_SCHEDULE_SETTINGS = ("DIGEST_TODAY_AT", "DIGEST_TOMORROW_AT", "SCHEDULE_PENDING_AT")
 
 log = logging.getLogger(__name__)
@@ -31,6 +35,8 @@ T = TypeVar("T", int, float)
 _QUEUE = re.compile(r"\d+\.\d+", re.ASCII)
 _TUYA_ID = re.compile(r"[A-Za-z0-9]+", re.ASCII)
 _MINUTES = re.compile(r"[0-9]+", re.ASCII)
+_SHA256_HEX = re.compile(r"[0-9a-f]{64}", re.ASCII)
+_EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 _MAX_REPEAT_MINUTES = 24 * 60
 
 LUXPOWER = "luxpower"
@@ -221,6 +227,28 @@ def ecoflow_config_from_env(env: Mapping[str, str]) -> EcoFlowConfig:
         api_url=(env.get("ECOFLOW_API_URL") or DEFAULT_API_URL).rstrip("/"),
     )
 
+
+
+def deye_config_from_env(env: Mapping[str, str]) -> DeyeConfig:
+    _require(env, _DEYE_REQUIRED)
+    password_sha256 = env["DEYE_PASSWORD_SHA256"].strip().lower()
+    if not _SHA256_HEX.fullmatch(password_sha256):
+        raise ConfigError("DEYE_PASSWORD_SHA256 must be the password's SHA-256: 64 hex characters")
+    # Hashing an empty prompt (Enter pressed too early) gives a well-formed hash that never logs in.
+    if password_sha256 == _EMPTY_SHA256:
+        raise ConfigError("DEYE_PASSWORD_SHA256 is the SHA-256 of an empty password")
+    api_url = (env.get("DEYE_API_URL", "").strip() or DEYE_DEFAULT_API_URL).rstrip("/")
+    # The password hash and the token travel in the requests.
+    if not api_url.startswith("https://"):
+        raise ConfigError("DEYE_API_URL must be an https:// URL")
+    return DeyeConfig(
+        app_id=env["DEYE_APP_ID"].strip(),
+        app_secret=env["DEYE_APP_SECRET"].strip(),
+        email=env["DEYE_EMAIL"].strip(),
+        password_sha256=password_sha256,
+        serial=env.get("DEYE_SERIAL", "").strip(),
+        api_url=api_url,
+    )
 
 def settings_from_env(env: Mapping[str, str] = os.environ) -> Settings:
     device = _device(env)
