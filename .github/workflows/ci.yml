@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # deploy/deploy.sh waits for the check with this name on every commit of main: rename both together.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: shellcheck deploy/deploy.sh
+      - run: pytest -q
+      - run: docker build -t powerbot .
+      - run: docker run --rm powerbot python -c "import powerbot.main, tools.dump_deye, tools.dump_ecoflow, tools.dump_registers, tools.tuya_scenes"

@@ -1,0 +1,13 @@
+[Unit]
+Description=Deploy powerbot main to every install on this host
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/root/powerbot-luxpower/deploy/deploy.sh
+TimeoutStartSec=30min
+# Keeps the script's own lines but not systemd's start and finish lines, which would come every 3 minutes.
+SyslogLevel=notice
+LogLevelMax=notice
