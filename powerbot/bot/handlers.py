@@ -1,6 +1,6 @@
 import contextlib
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from aiogram import Bot, F, Router
 from aiogram.enums import ChatType, ContentType
@@ -20,10 +20,11 @@ from aiogram.types import (
 from powerbot.bot import subscriptions, texts
 from powerbot.bot.subscriptions import StartOutcome
 from powerbot.config import Settings
-from powerbot.storage.db import Database, Subscriber, SubscriberStatus
+from powerbot.storage.db import Database, Subscriber, SubscriberStatus, UsageAction
 
 log = logging.getLogger(__name__)
 router = Router()
+USAGE_DAYS = 30
 _USER_CONTENT = frozenset(
     {
         ContentType.TEXT,
@@ -91,6 +92,7 @@ def subscriber_buttons(subscriber: Subscriber) -> list[InlineKeyboardButton]:
 async def on_start(message: Message, db: Database, settings: Settings, bot: Bot) -> None:
     user = message.from_user
     chat_id = message.chat.id
+    await db.record_usage(chat_id, UsageAction.START)
     outcome = await subscriptions.start(db, chat_id, user.full_name, user.username, settings.admin_chat_ids)
     match outcome:
         case StartOutcome.SUBSCRIBED:
@@ -139,6 +141,7 @@ async def on_decision(query: CallbackQuery, callback_data: Decision, db: Databas
 @router.message(Command("status"))
 @router.message(F.text == texts.STATUS_BUTTON)
 async def on_status(message: Message, db: Database, settings: Settings, poller, schedules=None) -> None:
+    await db.record_usage(message.chat.id, UsageAction.STATUS)
     if not await subscriptions.is_approved(db, message.chat.id):
         await message.answer(texts.NOT_SUBSCRIBED)
         return
@@ -155,6 +158,7 @@ async def on_status(message: Message, db: Database, settings: Settings, poller, 
 @router.message(Command("schedule"))
 @router.message(F.text == texts.SCHEDULE_BUTTON)
 async def on_schedule(message: Message, db: Database, settings: Settings, schedules=None) -> None:
+    await db.record_usage(message.chat.id, UsageAction.SCHEDULE)
     if not await subscriptions.is_approved(db, message.chat.id):
         await message.answer(texts.NOT_SUBSCRIBED)
         return
@@ -168,6 +172,7 @@ async def on_schedule(message: Message, db: Database, settings: Settings, schedu
 
 @router.message(Command("stop"))
 async def on_stop(message: Message, db: Database) -> None:
+    await db.record_usage(message.chat.id, UsageAction.STOP)
     await subscriptions.stop(db, message.chat.id)
     await message.answer(texts.UNSUBSCRIBED, reply_markup=ReplyKeyboardRemove())
 
@@ -187,6 +192,15 @@ async def on_subscribers(message: Message, db: Database, settings: Settings) -> 
     )
 
 
+@router.message(Command("usage"))
+async def on_usage(message: Message, db: Database, settings: Settings) -> None:
+    if not settings.is_admin(message.chat.id):
+        return
+    counts = await db.usage_since(datetime.now(UTC) - timedelta(days=USAGE_DAYS))
+    subscribers = await db.subscribers()
+    await message.answer(texts.usage_text(counts, subscribers, USAGE_DAYS, settings.tz))
+
+
 @router.callback_query(Decision.filter(F.action == "remove"))
 async def on_remove(query: CallbackQuery, callback_data: Decision, db: Database, settings: Settings) -> None:
     if not settings.is_admin(query.from_user.id):
@@ -200,6 +214,7 @@ async def on_remove(query: CallbackQuery, callback_data: Decision, db: Database,
 # Service messages (a pinned alert, an auto-delete timer) are not something the user said: no reply.
 @router.message(F.content_type.in_(_USER_CONTENT))
 async def on_other(message: Message, db: Database, settings: Settings) -> None:
+    await db.record_usage(message.chat.id, UsageAction.OTHER)
     subscriber = await db.get_subscriber(message.chat.id)
     if subscriber is not None and subscriber.status is SubscriberStatus.APPROVED:
         admin = settings.is_admin(message.chat.id)

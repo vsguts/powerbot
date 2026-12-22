@@ -41,7 +41,10 @@ def bot_commands(generator: bool, schedule: bool = False) -> list[BotCommand]:
 
 
 def admin_commands() -> list[BotCommand]:
-    return [BotCommand(command="subscribers", description="Підписники і запити")]
+    return [
+        BotCommand(command="subscribers", description="Підписники і запити"),
+        BotCommand(command="usage", description="Хто і як користується ботом"),
+    ]
 
 
 # After a blackout the house is back before the ISP: keep the monitor running and wait for Telegram.

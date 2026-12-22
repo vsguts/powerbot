@@ -7,7 +7,7 @@ from powerbot.monitor.detector import Event, EventType, State
 from powerbot.monitor.forecast import FORECAST_STEP, LONG_RUNTIME, BatteryConfig, Forecast, forecast_for
 from powerbot.schedule.compare import MatchKind, ScheduleMatch, current_outage, next_outage
 from powerbot.schedule.model import DaySchedule, Outage, Schedule, ScheduleUpdate
-from powerbot.storage.db import Subscriber, SubscriberStatus
+from powerbot.storage.db import Subscriber, SubscriberStatus, UsageAction, UsageCount
 
 SNAPSHOT_STALE_AFTER = timedelta(minutes=2)
 ON_TIME = timedelta(minutes=2)
@@ -443,6 +443,45 @@ def decision_mark(approve: bool, name: str) -> str:
 def subscribers_text(subscribers: list[Subscriber]) -> str:
     lines = ["👥 Підписники:"]
     lines += [f"{_STATUS_ICONS.get(s.status, '•')} {_who(s.name, s.username)}" for s in subscribers]
+    return "\n".join(lines)
+
+
+_USAGE_ICONS = {
+    UsageAction.STATUS: "📊",
+    UsageAction.SCHEDULE: "📅",
+    UsageAction.START: "▶️",
+    UsageAction.STOP: "⏹",
+    UsageAction.OTHER: "💬",
+}
+
+
+def _times(count: int) -> str:
+    if count % 10 == 1 and count % 100 != 11:
+        return f"{count} раз"
+    if 2 <= count % 10 <= 4 and not 12 <= count % 100 <= 14:
+        return f"{count} рази"
+    return f"{count} разів"
+
+
+# Approved subscribers first, in /subscribers order, then anyone else who did something (left, or never approved).
+def usage_text(counts: list[UsageCount], subscribers: list[Subscriber], days: int, tz: tzinfo) -> str:
+    by_chat: dict[int, list[UsageCount]] = {}
+    for count in counts:
+        by_chat.setdefault(count.chat_id, []).append(count)
+    names = {s.chat_id: s.name for s in subscribers}
+    approved = [s.chat_id for s in subscribers if s.status is SubscriberStatus.APPROVED]
+    others = sorted(chat_id for chat_id in by_chat if chat_id not in approved)
+    lines = [f"📈 <b>Активність за {days} днів</b>"]
+    for chat_id in approved + others:
+        name = escape(names.get(chat_id, f"ID {chat_id}"))
+        rows = by_chat.get(chat_id)
+        if not rows:
+            lines.append(f"{name} — жодного разу")
+            continue
+        last = max(row.last_at for row in rows).astimezone(tz)
+        actions = " · ".join(f"{_USAGE_ICONS[row.action]} {row.count}" for row in rows)
+        total = sum(row.count for row in rows)
+        lines.append(f"{name} — {_times(total)}, останній {last:%d.%m %H:%M} ({actions})")
     return "\n".join(lines)
 
 

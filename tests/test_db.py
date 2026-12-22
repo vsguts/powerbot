@@ -1,4 +1,6 @@
-from powerbot.storage.db import Database, SubscriberStatus
+from datetime import timedelta
+
+from powerbot.storage.db import Database, SubscriberStatus, UsageAction, UsageCount
 from tests.factories import at
 
 
@@ -52,3 +54,16 @@ async def test_data_survives_reopen(tmp_path):
     second = await Database.open(path)
     assert await second.load_state("detector") == {"a": 1}
     await second.close()
+
+
+async def test_usage_is_counted_per_subscriber_and_action_since_a_moment(db):
+    await db.record_usage(1, UsageAction.STATUS, at(0))
+    await db.record_usage(1, UsageAction.STATUS, at(4))
+    await db.record_usage(1, UsageAction.SCHEDULE, at(2))
+    await db.record_usage(2, UsageAction.OTHER, at(1))
+    await db.record_usage(2, UsageAction.STATUS, at(0) - timedelta(days=31))
+    assert await db.usage_since(at(0) - timedelta(days=30)) == [
+        UsageCount(1, UsageAction.SCHEDULE, 1, at(2)),
+        UsageCount(1, UsageAction.STATUS, 2, at(4)),
+        UsageCount(2, UsageAction.OTHER, 1, at(1)),
+    ]

@@ -20,13 +20,14 @@ from powerbot.bot.handlers import (
     on_status,
     on_stop,
     on_subscribers,
+    on_usage,
     router,
     status_keyboard,
 )
 from powerbot.monitor.detector import Debounced, State, initial_state
 from powerbot.monitor.forecast import BatteryConfig
 from powerbot.schedule.model import DaySchedule, Outage, Schedule
-from powerbot.storage.db import SubscriberStatus
+from powerbot.storage.db import SubscriberStatus, UsageAction
 from tests.conftest import make_settings
 from tests.factories import at, make_snapshot
 from tests.schedule_factories import GROUP, KYIV
@@ -302,3 +303,39 @@ async def test_status_refreshes_the_keyboard(db):
     await on_status(msg, db=db, settings=make_settings(ADMIN), poller=poller, schedules=schedules)
     keyboard = msg.answer.await_args.kwargs["reply_markup"]
     assert [b.text for row in keyboard.keyboard for b in row] == [texts.STATUS_BUTTON, texts.SCHEDULE_BUTTON]
+
+
+async def test_every_user_action_is_recorded_without_its_text(db):
+    await db.save_subscriber(42, "Оля", None, SubscriberStatus.APPROVED)
+    poller = SimpleNamespace(latest=None, state=None)
+    settings = make_settings(ADMIN)
+    await on_status(message(42), db=db, settings=settings, poller=poller)
+    await on_schedule(message(42), db=db, settings=settings)
+    secret = message(42)
+    secret.text = "мій пароль 1234"
+    await on_other(secret, db=db, settings=settings)
+    await on_stop(message(42), db=db)
+    counts = await db.usage_since(datetime.now(UTC) - timedelta(minutes=1))
+    assert {(c.action, c.count) for c in counts} == {
+        (UsageAction.STATUS, 1),
+        (UsageAction.SCHEDULE, 1),
+        (UsageAction.OTHER, 1),
+        (UsageAction.STOP, 1),
+    }
+
+
+async def test_usage_is_for_admins_only(db):
+    msg = message(42)
+    await on_usage(msg, db=db, settings=make_settings(ADMIN))
+    msg.answer.assert_not_awaited()
+
+
+async def test_usage_lists_subscribers_with_their_activity(db):
+    await db.save_subscriber(42, "Оля", None, SubscriberStatus.APPROVED)
+    await db.save_subscriber(43, "Петро", None, SubscriberStatus.APPROVED)
+    await db.record_usage(42, UsageAction.STATUS)
+    msg = message(ADMIN)
+    await on_usage(msg, db=db, settings=make_settings(ADMIN))
+    text = msg.answer.await_args.args[0]
+    assert "Оля — 1 раз" in text
+    assert "Петро — жодного разу" in text

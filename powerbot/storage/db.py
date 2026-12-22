@@ -25,6 +25,13 @@ CREATE TABLE IF NOT EXISTS state (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS usage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    chat_id INTEGER NOT NULL,
+    action TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS usage_at ON usage (at);
 """
 
 
@@ -33,6 +40,23 @@ class SubscriberStatus(StrEnum):
     APPROVED = "approved"
     REJECTED = "rejected"
     INACTIVE = "inactive"
+
+
+# What a subscriber did; free text is recorded as OTHER, never with its words.
+class UsageAction(StrEnum):
+    START = "start"
+    STATUS = "status"
+    SCHEDULE = "schedule"
+    STOP = "stop"
+    OTHER = "other"
+
+
+@dataclass(frozen=True)
+class UsageCount:
+    chat_id: int
+    action: UsageAction
+    count: int
+    last_at: datetime
 
 
 @dataclass(frozen=True)
@@ -136,6 +160,27 @@ class Database:
         ) as cursor:
             rows = await cursor.fetchall()
         return [StoredEvent(datetime.fromisoformat(r["at"]), r["type"], json.loads(r["payload"])) for r in rows]
+
+    async def record_usage(self, chat_id: int, action: UsageAction, at: datetime | None = None) -> None:
+        await self._conn.execute(
+            "INSERT INTO usage (at, chat_id, action) VALUES (?, ?, ?)",
+            ((at or datetime.now(UTC)).astimezone(UTC).isoformat(), chat_id, action.value),
+        )
+        await self._conn.commit()
+
+    async def usage_since(self, since: datetime) -> list[UsageCount]:
+        async with self._conn.execute(
+            """
+            SELECT chat_id, action, COUNT(*) AS count, MAX(at) AS last_at FROM usage
+            WHERE at >= ? GROUP BY chat_id, action ORDER BY chat_id, action
+            """,
+            (since.astimezone(UTC).isoformat(),),
+        ) as cursor:
+            rows = await cursor.fetchall()
+        return [
+            UsageCount(r["chat_id"], UsageAction(r["action"]), r["count"], datetime.fromisoformat(r["last_at"]))
+            for r in rows
+        ]
 
     async def load_state(self, key: str) -> dict | None:
         async with self._conn.execute("SELECT value FROM state WHERE key = ?", (key,)) as cursor:
