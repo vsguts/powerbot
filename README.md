@@ -118,12 +118,39 @@ Then send `/start` to the bot from the admin account: Telegram lets a bot write 
 started it, so until then the access request cards cannot reach the admin. `ADMIN_CHAT_ID` can list several
 admins (`111,222`): each gets the request cards and the admin alerts, and any of them can approve.
 
-Update: `git pull && docker compose up -d --build`. The SQLite database (subscribers, event
+Update by hand: `git pull && docker compose up -d --build` (or let [CI/CD](#cicd) do it). The SQLite database (subscribers, event
 journal, detector state) is in `./data`; back it up.
 
 Everything an instance keeps (`.env`, `./data`, an untracked `compose.override.yaml`) lives inside its folder,
 so the folder can be renamed or moved: `docker compose down`, rename, `docker compose up -d --build`. Compose
 names the containers after the folder, so they change with it.
+
+## CI/CD
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the tests and builds the image on every pull request and on
+`main`. The host deploys itself: every 3 minutes `deploy/deploy.sh` compares its installs with `main`, so GitHub
+needs no way into the home network. A new commit goes out only when its CI is green, to every
+`/root/powerbot-*` folder with a running bot, `powerbot-luxpower` first:
+
+- the database is backed up to `/root/backups/auto` (the last 5 deploys are kept);
+- the code is fast-forwarded and the bot rebuilt; it has to stay up for 45 s without a restart;
+- a bot that does not start goes back to its previous commit, the other installs are left alone, and that commit
+  is not tried again. The rollback restores the code, not the database.
+
+The admins of the `powerbot-luxpower` bot get a message about every deploy and every failure. A bot stopped by hand
+is skipped until it runs again; a folder with local changes or off `main` stops the deploy.
+
+Whatever lands on `main` runs on the host as root: protect the branch. Set it up once:
+
+```bash
+cd /root/powerbot-luxpower
+systemctl link $PWD/deploy/powerbot-deploy.service
+systemctl enable --now $PWD/deploy/powerbot-deploy.timer
+```
+
+Watch it with `journalctl -u powerbot-deploy`; deploy without waiting with `systemctl start powerbot-deploy`;
+pause with `systemctl stop powerbot-deploy.timer`. To retry a failed commit, delete
+`/var/lib/powerbot-deploy/failed`.
 
 ## LuxPower SNA6000 WPV
 
