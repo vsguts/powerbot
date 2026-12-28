@@ -29,3 +29,5 @@ jobs:
       - run: pytest -q
       - run: docker build -t powerbot .
       - run: docker run --rm powerbot python -c "import powerbot.main, tools.dump_deye, tools.dump_ecoflow, tools.dump_registers, tools.tuya_scenes"
+      # The unit tests draw with a stand-in font: this one uses the font of the image.
+      - run: docker run --rm -v "$PWD/tests:/app/tests:ro" powerbot python -m tests.draw_usage_chart > /dev/null

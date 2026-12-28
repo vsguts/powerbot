@@ -9,7 +9,7 @@ from aiogram.exceptions import TelegramForbiddenError
 from aiogram.methods import SendMessage
 from aiogram.types import Message
 
-from powerbot.bot import texts
+from powerbot.bot import handlers, texts
 from powerbot.bot.handlers import (
     Decision,
     on_decision,
@@ -40,6 +40,7 @@ def message(chat_id: int, name: str = "Оля <3", username: str | None = "olya"
         chat=SimpleNamespace(id=chat_id),
         from_user=SimpleNamespace(id=chat_id, full_name=name, username=username),
         answer=AsyncMock(),
+        answer_photo=AsyncMock(),
     )
 
 
@@ -328,9 +329,11 @@ async def test_usage_is_for_admins_only(db):
     msg = message(42)
     await on_usage(msg, db=db, settings=make_settings(ADMIN))
     msg.answer.assert_not_awaited()
+    msg.answer_photo.assert_not_awaited()
 
 
-async def test_usage_lists_subscribers_with_their_activity(db):
+async def test_usage_lists_subscribers_with_their_activity(db, monkeypatch):
+    monkeypatch.setattr(handlers, "draw_usage_chart", lambda chart: chart.series[0].name.encode())
     await db.save_subscriber(42, "Оля", None, SubscriberStatus.APPROVED)
     await db.save_subscriber(43, "Петро", None, SubscriberStatus.APPROVED)
     await db.record_usage(42, UsageAction.STATUS)
@@ -339,3 +342,20 @@ async def test_usage_lists_subscribers_with_their_activity(db):
     text = msg.answer.await_args.args[0]
     assert "Оля — 1 раз" in text
     assert "Петро — жодного разу" in text
+    assert msg.answer_photo.await_args.args[0].data == "Оля".encode()
+
+
+async def test_usage_text_arrives_even_if_the_chart_fails(db, monkeypatch):
+    monkeypatch.setattr(handlers, "draw_usage_chart", MagicMock(side_effect=OSError("no font")))
+    await db.record_usage(42, UsageAction.STATUS)
+    msg = message(ADMIN)
+    with pytest.raises(OSError):
+        await on_usage(msg, db=db, settings=make_settings(ADMIN))
+    msg.answer.assert_awaited_once()
+
+
+async def test_usage_without_records_sends_no_chart(db):
+    msg = message(ADMIN)
+    await on_usage(msg, db=db, settings=make_settings(ADMIN))
+    msg.answer.assert_awaited_once()
+    msg.answer_photo.assert_not_awaited()

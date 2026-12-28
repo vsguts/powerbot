@@ -32,6 +32,8 @@ APPROVED_MARK = "✅ Схвалено"
 REJECTED_MARK = "❌ Відхилено"
 ALREADY_DECIDED = "Запит уже оброблено"
 NOT_FOUND = "Не знайдено"
+USAGE_CHART_TITLE = "Звернення до бота по днях"
+USAGE_CHART_OTHERS = "Інші"
 SCHEDULE_SOURCE_UP = "✅ Графік відключень знову оновлюється"
 _WEEKDAYS = ("понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота", "неділя")
 _MONTHS = (
@@ -483,6 +485,11 @@ def usage_text(counts: list[UsageCount], subscribers: list[Subscriber], days: in
         total = sum(row.count for row in rows)
         lines.append(f"{name} — {_times(total)}, останній {last:%d.%m %H:%M} ({actions})")
     return "\n".join(lines)
+
+
+def usage_chart_period(first: date, last: date, total: int) -> str:
+    period = f"{first:%d.%m}" if first == last else f"{first:%d.%m} – {last:%d.%m}"
+    return f"{period} · усього {total}"
 
 
 # Not escaped: shown in a plain-text callback toast, unlike the other HTML texts.

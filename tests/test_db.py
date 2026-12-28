@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from powerbot.storage.db import Database, SubscriberStatus, UsageAction, UsageCount
+from powerbot.storage.db import Database, SubscriberStatus, UsageAction, UsageCount, UsageEntry
 from tests.factories import at
 
 
@@ -67,3 +67,10 @@ async def test_usage_is_counted_per_subscriber_and_action_since_a_moment(db):
         UsageCount(1, UsageAction.STATUS, 2, at(4)),
         UsageCount(2, UsageAction.OTHER, 1, at(1)),
     ]
+
+
+async def test_usage_entries_since_a_moment_in_order(db):
+    await db.record_usage(2, UsageAction.STATUS, at(4))
+    await db.record_usage(1, UsageAction.SCHEDULE, at(2))
+    await db.record_usage(1, UsageAction.STATUS, at(0) - timedelta(days=31))
+    assert await db.usage_entries(at(0) - timedelta(days=30)) == [UsageEntry(1, at(2)), UsageEntry(2, at(4))]

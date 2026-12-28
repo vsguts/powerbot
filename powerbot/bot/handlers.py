@@ -1,3 +1,4 @@
+import asyncio
 import contextlib
 import logging
 from datetime import UTC, datetime, timedelta
@@ -8,6 +9,7 @@ from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.filters import Command, CommandStart
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import (
+    BufferedInputFile,
     CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -19,6 +21,7 @@ from aiogram.types import (
 
 from powerbot.bot import subscriptions, texts
 from powerbot.bot.subscriptions import StartOutcome
+from powerbot.bot.usage_chart import draw_usage_chart, usage_chart
 from powerbot.config import Settings
 from powerbot.storage.db import Database, Subscriber, SubscriberStatus, UsageAction
 
@@ -196,9 +199,18 @@ async def on_subscribers(message: Message, db: Database, settings: Settings) -> 
 async def on_usage(message: Message, db: Database, settings: Settings) -> None:
     if not settings.is_admin(message.chat.id):
         return
-    counts = await db.usage_since(datetime.now(UTC) - timedelta(days=USAGE_DAYS))
+    now = datetime.now(UTC)
+    since = now - timedelta(days=USAGE_DAYS)
+    counts = await db.usage_since(since)
     subscribers = await db.subscribers()
+    # The text goes first: it must arrive even if the picture fails.
     await message.answer(texts.usage_text(counts, subscribers, USAGE_DAYS, settings.tz))
+    names = {s.chat_id: s.name for s in subscribers}
+    today = now.astimezone(settings.tz).date()
+    chart = usage_chart(await db.usage_entries(since), names, today, USAGE_DAYS, settings.tz)
+    if chart is not None:
+        png = await asyncio.to_thread(draw_usage_chart, chart)
+        await message.answer_photo(BufferedInputFile(png, filename="usage.png"))
 
 
 @router.callback_query(Decision.filter(F.action == "remove"))

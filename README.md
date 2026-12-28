@@ -29,11 +29,12 @@ the change. A cloud device can only be as fresh as what it last sent.
 | `/schedule`, 📅 Графік | subscribers | the current outage schedule, every known day from today (with `SCHEDULE_GROUP`) |
 | `/stop` | subscribers | unsubscribe (`/start` brings you back without approval) |
 | `/subscribers` | admin | list subscribers; remove, approve, reject or restore one |
-| `/usage` | admin | who used the bot in the last 30 days and how: status, schedule, start, stop, other messages |
+| `/usage` | admin | who used the bot in the last 30 days and how (status, schedule, start, stop, other messages), with a chart by day |
 
 Any other message gets a short hint with the available commands. Admins get `/subscribers` and `/usage` in their
 own command menu. For `/usage` the bot records each subscriber action (which command or button, and when) in the
-database; for any other message it records only that one came, never its text.
+database; for any other message it records only that one came, never its text. The chart needs the DejaVu Sans font,
+which the Docker image installs; without it `/usage` still sends the text.
 
 ## Battery forecast
 
