@@ -60,6 +60,12 @@ class UsageCount:
 
 
 @dataclass(frozen=True)
+class UsageEntry:
+    chat_id: int
+    at: datetime
+
+
+@dataclass(frozen=True)
 class Subscriber:
     chat_id: int
     name: str
@@ -181,6 +187,13 @@ class Database:
             UsageCount(r["chat_id"], UsageAction(r["action"]), r["count"], datetime.fromisoformat(r["last_at"]))
             for r in rows
         ]
+
+    async def usage_entries(self, since: datetime) -> list[UsageEntry]:
+        async with self._conn.execute(
+            "SELECT chat_id, at FROM usage WHERE at >= ? ORDER BY at", (since.astimezone(UTC).isoformat(),)
+        ) as cursor:
+            rows = await cursor.fetchall()
+        return [UsageEntry(r["chat_id"], datetime.fromisoformat(r["at"])) for r in rows]
 
     async def load_state(self, key: str) -> dict | None:
         async with self._conn.execute("SELECT value FROM state WHERE key = ?", (key,)) as cursor:
